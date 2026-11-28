@@ -1,0 +1,327 @@
+import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/text_styles.dart';
+import '../../core/utils/format.dart';
+import '../../core/utils/navigation.dart';
+import '../../data/app_store.dart';
+import '../../models/order.dart';
+import '../../models/order_lifecycle.dart';
+import '../../widgets/app_card.dart';
+import '../../widgets/custom_text_field.dart';
+import '../../widgets/proof_photo.dart';
+import '../../widgets/qty_stepper.dart';
+import '../../widgets/section_header.dart';
+import 'delivery_confirmed_screen.dart';
+
+/// The rider must take a photo before a delivery can be completed.
+class ProofOfDeliveryScreen extends StatefulWidget {
+  const ProofOfDeliveryScreen({super.key, required this.order});
+
+  final Order order;
+
+  @override
+  State<ProofOfDeliveryScreen> createState() => _ProofOfDeliveryScreenState();
+}
+
+class _ProofOfDeliveryScreenState extends State<ProofOfDeliveryScreen> {
+  final _picker = ImagePicker();
+  late final _receivedBy = TextEditingController(
+    text: widget.order.customerName,
+  );
+  final _note = TextEditingController();
+  String? _photoPath;
+  bool _cashCollected = false;
+  late int _gallonsReturned = widget.order.quantity;
+  bool _showError = false;
+
+  Order get order => widget.order;
+  bool get _isCash => order.payment == PaymentMethod.cash;
+  DeliveryProof get _proof => DeliveryProof(
+        photoPath: _photoPath,
+        hasPhoto: _photoPath != null && _photoPath!.trim().isNotEmpty,
+        receivedBy: _receivedBy.text.trim(),
+        deliveredAt: DateTime.now(),
+        cashCollected: _isCash && _cashCollected,
+        gallonsReturned: _gallonsReturned,
+        note: _note.text.trim(),
+      );
+  bool get _ready =>
+      OrderLifecycle.proofProblem(_proof, order.payment) == null;
+
+  @override
+  void dispose() {
+    _receivedBy.dispose();
+    _note.dispose();
+    super.dispose();
+  }
+
+  Future<void> _takePhoto() async {
+    try {
+      final file = await _picker.pickImage(
+        source: ImageSource.camera,
+        imageQuality: 70,
+        maxWidth: 1600,
+      );
+      if (file != null && mounted) {
+        setState(() {
+          _photoPath = file.path;
+          _showError = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        showToast(
+          context,
+          'Could not open the camera. Check camera permission.',
+        );
+      }
+    }
+  }
+
+  void _confirm() {
+    if (!_ready) {
+      setState(() => _showError = true);
+      showToast(
+        context,
+        _photoPath == null
+            ? 'Take a photo to confirm this delivery.'
+            : (_isCash && !_cashCollected
+                  ? 'Confirm that you collected the cash.'
+                  : 'Enter who received the order.'),
+      );
+      return;
+    }
+    try {
+      AppStore.instance.deliver(order, _proof);
+    } on LifecycleException catch (error) {
+      if (!mounted) return;
+      showToast(context, error.message);
+      return;
+    }
+    if (!mounted) return;
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute<void>(
+        builder: (_) => DeliveryConfirmedScreen(order: order),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final stamp = '${dayTimeLabel(DateTime.now())} · ${order.address}';
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Proof of delivery')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+        children: [
+          AppCard(
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(order.customerName, style: context.tTitle),
+                      Text(
+                        '${order.id} · ${order.quantity} gallons',
+                        style: context.tBody,
+                      ),
+                    ],
+                  ),
+                ),
+                Text(peso(order.total), style: context.tTitle),
+              ],
+            ),
+          ),
+          const SectionHeader('1. Photo of delivered gallons'),
+          if (_photoPath == null)
+            InkWell(
+              onTap: _takePhoto,
+              borderRadius: BorderRadius.circular(16),
+              child: Container(
+                height: 170,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: _showError ? AppColors.error : AppColors.dotInactive,
+                    width: 1.5,
+                  ),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(
+                      Icons.photo_camera_rounded,
+                      size: 38,
+                      color: AppColors.primary,
+                    ),
+                    const SizedBox(height: 8),
+                    Text('Take photo', style: context.tTitle),
+                    const SizedBox(height: 2),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                      child: Text(
+                        'Show the gallons at the door or with the customer',
+                        textAlign: TextAlign.center,
+                        style: context.tBody.copyWith(fontSize: 12),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else
+            Stack(
+              children: [
+                ProofPhoto(
+                  proof: DeliveryProof(
+                    photoPath: _photoPath,
+                    receivedBy: '',
+                    deliveredAt: DateTime.now(),
+                    cashCollected: false,
+                    gallonsReturned: 0,
+                  ),
+                  stamp: stamp,
+                  height: 190,
+                ),
+                Positioned(
+                  top: 8,
+                  right: 8,
+                  child: FilledButton(
+                    onPressed: _takePhoto,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: AppColors.primaryDark,
+                      minimumSize: const Size(0, 32),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                    ),
+                    child: const Text('Retake'),
+                  ),
+                ),
+              ],
+            ),
+          if (_showError && _photoPath == null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                'Take a photo to confirm this delivery.',
+                style: context.tBody.copyWith(
+                  color: AppColors.error,
+                  fontSize: 12,
+                ),
+              ),
+            ),
+          const SectionHeader('2. Received by'),
+          CustomTextField(
+            label: 'Name of the person who received it',
+            controller: _receivedBy,
+            prefixIcon: Icons.person_outline_rounded,
+            textInputAction: TextInputAction.next,
+          ),
+          const SectionHeader('3. Payment and gallons'),
+          AppCard(
+            child: Column(
+              children: [
+                if (_isCash)
+                  InkWell(
+                    onTap: () =>
+                        setState(() => _cashCollected = !_cashCollected),
+                    child: Row(
+                      children: [
+                        Icon(
+                          _cashCollected
+                              ? Icons.check_box_rounded
+                              : Icons.check_box_outline_blank_rounded,
+                          color: _cashCollected
+                              ? AppColors.success
+                              : AppColors.textSecondary,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text('Cash collected', style: context.tTitle),
+                        ),
+                        Text(peso(order.total), style: context.tTitle),
+                      ],
+                    ),
+                  )
+                else
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.check_circle_rounded,
+                        color: AppColors.success,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text('Paid by GCash', style: context.tTitle),
+                      ),
+                      Text(peso(order.total), style: context.tTitle),
+                    ],
+                  ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Empty gallons collected',
+                        style: context.tTitle.copyWith(
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                    QtyStepper(
+                      value: _gallonsReturned,
+                      min: 0,
+                      max: 20,
+                      onChanged: (v) => setState(() => _gallonsReturned = v),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          TextField(
+            controller: _note,
+            decoration: const InputDecoration(
+              hintText: 'Add a note, optional',
+              prefixIcon: Icon(Icons.sticky_note_2_outlined),
+            ),
+          ),
+          const SizedBox(height: 20),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: _confirm,
+              icon: const Icon(Icons.check_circle_outline_rounded),
+              label: const Text('Confirm delivery'),
+              style: FilledButton.styleFrom(
+                backgroundColor: _ready
+                    ? AppColors.primary
+                    : AppColors.dotInactive,
+                foregroundColor: Colors.white,
+                minimumSize: const Size(0, 54),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                textStyle: Theme.of(context).textTheme.labelLarge,
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            _ready
+                ? 'The photo, time, and place are saved with this order.'
+                : 'Add a photo${_isCash ? ' and confirm the cash' : ''} to finish.',
+            textAlign: TextAlign.center,
+            style: context.tBody.copyWith(fontSize: 12),
+          ),
+        ],
+      ),
+    );
+  }
+}

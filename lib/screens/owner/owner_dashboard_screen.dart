@@ -1,0 +1,178 @@
+import 'package:flutter/material.dart';
+
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/text_styles.dart';
+import '../../core/utils/format.dart';
+import '../../data/app_store.dart';
+import '../../widgets/app_card.dart';
+import '../../widgets/bar_chart.dart';
+import '../../widgets/order_card.dart';
+import '../../widgets/role_shell.dart';
+import '../../widgets/section_header.dart';
+import '../../widgets/stat_card.dart';
+import '../shared/order_detail_screen.dart';
+import 'delivery_management_screen.dart';
+import 'gallon_tracking_screen.dart';
+
+class OwnerDashboardScreen extends StatelessWidget {
+  const OwnerDashboardScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final store = AppStore.instance;
+
+    return ListenableBuilder(
+      listenable: store,
+      builder: (context, _) {
+        final recent = [...store.orders]
+          ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+        final now = DateTime.now();
+        const weekdays = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+        final labels = [
+          for (var i = 6; i >= 0; i--)
+            weekdays[now.subtract(Duration(days: i)).weekday - 1],
+        ];
+
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Welcome back,', style: context.tBody),
+                    Text(
+                      'BlueDrop Station',
+                      style: context.tBig.copyWith(fontSize: 22),
+                    ),
+                  ],
+                ),
+                const Icon(Icons.notifications_none_rounded, size: 28),
+              ],
+            ),
+            const SizedBox(height: 16),
+            StatGrid(
+              cards: [
+                StatCard(
+                  icon: Icons.payments_outlined,
+                  label: 'Sales today',
+                  value: peso(store.salesToday),
+                  delta: '+12%',
+                ),
+                StatCard(
+                  icon: Icons.receipt_long_outlined,
+                  label: 'Orders today',
+                  value: '${store.ordersToday}',
+                ),
+                StatCard(
+                  icon: Icons.hourglass_bottom_rounded,
+                  label: 'Pending',
+                  value: '${store.pendingCount}',
+                ),
+                StatCard(
+                  icon: Icons.check_circle_outline_rounded,
+                  label: 'Delivered',
+                  value: '${store.deliveredToday}',
+                ),
+              ],
+            ),
+            const SectionHeader('Quick actions'),
+            Row(
+              children: [
+                _QuickAction(
+                  icon: Icons.receipt_long_rounded,
+                  label: 'Orders',
+                  onTap: () => RoleShell.of(context)?.goTo(1),
+                ),
+                _QuickAction(
+                  icon: Icons.local_shipping_rounded,
+                  label: 'Deliveries',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const DeliveryManagementScreen(),
+                    ),
+                  ),
+                ),
+                _QuickAction(
+                  icon: Icons.water_drop_rounded,
+                  label: 'Gallons',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const GallonTrackingScreen(),
+                    ),
+                  ),
+                ),
+                _QuickAction(
+                  icon: Icons.people_rounded,
+                  label: 'Customers',
+                  onTap: () => RoleShell.of(context)?.goTo(2),
+                ),
+              ],
+            ),
+            const SectionHeader('Sales overview', action: 'Last 7 days'),
+            AppCard(
+              child: SimpleBarChart(
+                values: [5200, 6100, 5400, 7300, 6600, 7900, store.salesToday],
+                labels: labels,
+                highlightIndex: 6,
+              ),
+            ),
+            SectionHeader(
+              'Recent orders',
+              action: 'See all',
+              onAction: () => RoleShell.of(context)?.goTo(1),
+            ),
+            for (final order in recent.take(3))
+              OrderCard(
+                order: order,
+                showActions: false,
+                onTap: () => openOrderDetail(context, order, ownerMode: true),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _QuickAction extends StatelessWidget {
+  const _QuickAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Column(
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: AppColors.primaryLight,
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: Icon(icon, color: AppColors.primary, size: 26),
+              ),
+              const SizedBox(height: 6),
+              Text(label, style: context.tBody.copyWith(fontSize: 12)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

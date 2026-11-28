@@ -1,0 +1,131 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function role() {
+      return signedIn()
+          ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role
+          : null;
+    }
+
+    function isOwner() {
+      return signedIn() && role() == 'owner';
+    }
+
+    function isRider() {
+      return signedIn() && role() == 'rider';
+    }
+
+    function onlyStatusTimelineProofAndLocationChanged() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+        'status',
+        'timeline',
+        'proof',
+        'riderLocation'
+      ]);
+    }
+
+    function validProofForCurrentPayment() {
+      return request.resource.data.proof.hasPhoto == true
+          && request.resource.data.proof.receivedBy is string
+          && request.resource.data.proof.receivedBy.trim().size() > 0
+          && (
+            request.resource.data.payment != 'cash'
+            || request.resource.data.proof.cashCollected == true
+          )
+          && request.resource.data.proof.gallonsReturned is number
+          && request.resource.data.proof.gallonsReturned >= 0;
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && request.auth.uid == uid;
+    }
+
+    match /orders/{orderId} {
+      allow read: if signedIn();
+
+      // Customers may cancel only their own pending order.
+      allow update: if signedIn()
+          && role() == 'customer'
+          && resource.data.customerId == request.auth.uid
+          && resource.data.status == 'pending'
+          && request.resource.data.status == 'cancelled'
+          && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['status', 'timeline']);
+
+      // Assigned riders may only perform preparing -> out_for_delivery or
+      // out_for_delivery -> delivered. Delivery proof is also required.
+      allow update: if isRider()
+          && (
+            resource.data.riderId == request.auth.uid
+            || resource.data.riderUid == request.auth.uid
+          )
+          && (
+            (
+              resource.data.status == 'preparing'
+              && request.resource.data.status == 'out_for_delivery'
+            )
+            || (
+              resource.data.status == 'out_for_delivery'
+              && request.resource.data.status == 'delivered'
+              && validProofForCurrentPayment()
+            )
+          )
+          && onlyStatusTimelineProofAndLocationChanged();
+
+      // Owners may accept/reject, prepare/cancel, and assign or reassign a
+      // rider only in accepted/preparing states.
+      allow update: if isOwner()
+          && (
+            (
+              resource.data.status == 'pending'
+              && (
+                request.resource.data.status == 'accepted'
+                || request.resource.data.status == 'cancelled'
+              )
+            )
+            || (
+              resource.data.status == 'accepted'
+              && (
+                request.resource.data.status == 'preparing'
+                || request.resource.data.status == 'cancelled'
+              )
+            )
+            || (
+              resource.data.status == 'preparing'
+              && (
+                request.resource.data.status == 'cancelled'
+              )
+            )
+          )
+          && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['status', 'timeline']);
+
+      allow update: if isOwner()
+          && (resource.data.status == 'accepted'
+              || resource.data.status == 'preparing')
+          && request.resource.data.status == resource.data.status
+          && (
+            (
+              request.resource.data.riderId is string
+              && get(/databases/$(database)/documents/users/$(request.resource.data.riderId)).data.role == 'rider'
+            )
+            || (
+              request.resource.data.riderUid is string
+              && get(/databases/$(database)/documents/users/$(request.resource.data.riderUid)).data.role == 'rider'
+            )
+          )
+          && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['riderId', 'riderUid', 'rider']);
+
+      allow create: if isOwner();
+    }
+
+    // Other collections are left without rules in this proposed file.
+  }
+}

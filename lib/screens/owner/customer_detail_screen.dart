@@ -1,0 +1,107 @@
+import 'package:flutter/material.dart';
+
+import '../../core/theme/text_styles.dart';
+import '../../core/utils/format.dart';
+import '../../core/utils/navigation.dart';
+import '../../data/app_store.dart';
+import '../../models/customer.dart';
+import '../../widgets/app_card.dart';
+import '../../widgets/custom_button.dart';
+import '../../widgets/initials_avatar.dart';
+import '../../widgets/section_header.dart';
+import '../../widgets/stat_card.dart';
+import '../../widgets/status_chip.dart';
+import '../shared/order_detail_screen.dart';
+
+class CustomerDetailScreen extends StatelessWidget {
+  const CustomerDetailScreen({super.key, required this.customer});
+
+  final Customer customer;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = AppStore.instance;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Customer')),
+      body: ListenableBuilder(
+        listenable: store,
+        builder: (context, _) {
+          final orders =
+              store.orders
+                  .where((o) => o.customerName == customer.name)
+                  .toList()
+                ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+            children: [
+              Center(
+                child: Column(
+                  children: [
+                    InitialsAvatar(customer.name, size: 72, filled: true),
+                    const SizedBox(height: 12),
+                    Text(customer.name, style: context.tBig),
+                    Text(customer.phone, style: context.tBody),
+                    Text(customer.address, style: context.tBody),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+              StatGrid(
+                cards: [
+                  StatCard(
+                    icon: Icons.receipt_long_outlined,
+                    label: 'Total orders',
+                    value: '${customer.orders}',
+                  ),
+                  StatCard(
+                    icon: Icons.account_balance_wallet_outlined,
+                    label: 'Balance',
+                    value: peso(customer.balance),
+                  ),
+                  StatCard(
+                    icon: Icons.water_drop_outlined,
+                    label: 'Gallons held',
+                    value: '${customer.gallons}',
+                  ),
+                ],
+              ),
+              CustomButton(
+                label: 'Call customer',
+                isOutlined: true,
+                icon: Icons.phone_rounded,
+                onPressed: () =>
+                    showToast(context, 'Calling ${customer.name}…'),
+              ),
+              const SectionHeader('Orders'),
+              if (orders.isEmpty)
+                AppCard(child: Text('No orders yet.', style: context.tBody)),
+              for (final order in orders)
+                AppCard(
+                  onTap: () => openOrderDetail(context, order, ownerMode: true),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(order.itemLabel, style: context.tTitle),
+                            Text(
+                              '${order.id} · ${dayLabel(order.createdAt)}',
+                              style: context.tBody,
+                            ),
+                          ],
+                        ),
+                      ),
+                      StatusChip.forOrder(order.status),
+                    ],
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}

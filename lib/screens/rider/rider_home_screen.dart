@@ -1,0 +1,188 @@
+import 'package:flutter/material.dart';
+
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/text_styles.dart';
+import '../../core/utils/format.dart';
+import '../../data/app_store.dart';
+import '../../models/order.dart';
+import '../../widgets/app_card.dart';
+import '../../widgets/role_shell.dart';
+import '../../widgets/section_header.dart';
+import '../../widgets/stat_card.dart';
+import '../../widgets/status_chip.dart';
+import 'delivery_details_screen.dart';
+
+class RiderHomeScreen extends StatelessWidget {
+  const RiderHomeScreen({super.key});
+
+  void _open(BuildContext context, Order order) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => DeliveryDetailsScreen(order: order),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final store = AppStore.instance;
+
+    return ListenableBuilder(
+      listenable: store,
+      builder: (context, _) {
+        final assigned = [...store.riderOrders]
+          ..sort(
+            (a, b) => (a.status == OrderStatus.outForDelivery ? 0 : 1)
+                .compareTo(b.status == OrderStatus.outForDelivery ? 0 : 1),
+          );
+        final pending = assigned
+            .where((o) => o.status != OrderStatus.outForDelivery)
+            .length;
+        final next = assigned.isEmpty ? null : assigned.first;
+        final later = assigned.skip(1).toList();
+
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Good day,', style: context.tBody),
+                    Text('Ramon', style: context.tHeading),
+                  ],
+                ),
+                const StatusChip('On duty', tone: Tone.success),
+              ],
+            ),
+            const SizedBox(height: 16),
+            StatGrid(
+              cards: [
+                StatCard(
+                  icon: Icons.inventory_2_outlined,
+                  label: 'Assigned',
+                  value: '${assigned.length}',
+                ),
+                StatCard(
+                  icon: Icons.check_circle_outline_rounded,
+                  label: 'Completed today',
+                  value: '${store.riderCompleted}',
+                ),
+                StatCard(
+                  icon: Icons.hourglass_bottom_rounded,
+                  label: 'Pending',
+                  value: '$pending',
+                ),
+                StatCard(
+                  icon: Icons.payments_outlined,
+                  label: 'Cash to collect',
+                  value: peso(store.riderCashToCollect),
+                ),
+              ],
+            ),
+            const SectionHeader('Next stop'),
+            if (next == null)
+              AppCard(
+                child: Text(
+                  'No deliveries assigned right now.',
+                  style: context.tBody,
+                ),
+              )
+            else
+              Material(
+                color: AppColors.primary,
+                borderRadius: BorderRadius.circular(20),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () => _open(context, next),
+                  child: Padding(
+                    padding: const EdgeInsets.all(18),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              next.customerName,
+                              style: context.tTitle.copyWith(
+                                color: Colors.white,
+                                fontSize: 17,
+                              ),
+                            ),
+                            Text(
+                              next.id,
+                              style: context.tBody.copyWith(
+                                color: AppColors.onPrimarySoft,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '${next.address} · ${next.quantity} gallons',
+                          style: context.tBody.copyWith(
+                            color: AppColors.onPrimarySoft,
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            'View details',
+                            style: context.tTitle.copyWith(
+                              color: AppColors.primaryDark,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            if (later.isNotEmpty) ...[
+              SectionHeader(
+                'Later today',
+                action: 'See all',
+                onAction: () => RoleShell.of(context)?.goTo(1),
+              ),
+              for (final order in later)
+                AppCard(
+                  onTap: () => _open(context, order),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(order.customerName, style: context.tTitle),
+                            Text(
+                              '${order.address} · ${order.quantity} gallons',
+                              style: context.tBody,
+                            ),
+                          ],
+                        ),
+                      ),
+                      Text(
+                        order.schedule.split(', ').last,
+                        style: context.tBody.copyWith(fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ],
+        );
+      },
+    );
+  }
+}
