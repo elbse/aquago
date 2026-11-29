@@ -7,21 +7,28 @@ import 'order_management_screen.dart';
 import 'owner_dashboard_screen.dart';
 import 'owner_settings_screen.dart';
 import 'reports_screen.dart';
+import 'dispatch_board_screen.dart';
 
 class OwnerShell extends StatelessWidget {
   const OwnerShell({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return const RoleShell(
+    return RoleShell(
       pages: [
-        OwnerDashboardScreen(),
-        OrderManagementScreen(),
-        CustomerManagementScreen(),
-        ReportsScreen(),
-        OwnerSettingsScreen(),
+        const OwnerDashboardScreen(),
+        OrderManagementScreen(
+          onOpenDispatch: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const DispatchBoardScreen(),
+            ),
+          ),
+        ),
+        const CustomerManagementScreen(),
+        const ReportsScreen(),
+        const OwnerSettingsScreen(),
       ],
-      items: [
+      items: const [
         NavItem(Icons.dashboard_outlined, Icons.dashboard_rounded, 'Dashboard'),
         NavItem(
           Icons.receipt_long_outlined,

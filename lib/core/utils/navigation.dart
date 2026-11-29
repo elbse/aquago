@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../data/app_store.dart';
 import '../../services/auth_service.dart';
 import '../../screens/auth/login_screen.dart';
+import '../../services/station_settings_service.dart';
+import '../../services/user_settings_service.dart';
 
 /// Clears the navigation stack and returns to the login screen.
 Future<void> logout(BuildContext context) async {
@@ -12,7 +13,8 @@ Future<void> logout(BuildContext context) async {
   } catch (error) {
     signOutError = error;
   }
-  AppStore.instance.setCurrentUserProfile(null);
+  UserSettingsService.instance.clear();
+  StationSettingsService.instance.stop();
   if (!context.mounted) return;
   Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
     MaterialPageRoute<void>(builder: (_) => const LoginScreen()),

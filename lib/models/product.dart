@@ -34,23 +34,24 @@ class Product {
   });
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'description': description,
-        'price': price,
-        'icon': iconKey(icon),
-        'active': active,
-      };
+    'id': id,
+    'name': name,
+    'description': description,
+    'price': price,
+    'icon': iconKey(icon),
+    'active': active,
+  };
 
   factory Product.fromJson(Map<String, dynamic> json) => Product(
-        id: (json['id'] as String?) ?? '',
-        name: (json['name'] as String?) ?? '',
-        description: (json['description'] as String?) ?? '',
-        price: (json['price'] as num?)?.toInt() ?? 0,
-        icon: kIconLookup[(json['icon'] as String?) ?? ''] ??
-            Icons.water_drop_rounded,
-        active: (json['active'] as bool?) ?? true,
-      );
+    id: (json['id'] as String?) ?? '',
+    name: (json['name'] as String?) ?? '',
+    description: (json['description'] as String?) ?? '',
+    price: (json['price'] as num?)?.toInt() ?? 0,
+    icon:
+        kIconLookup[(json['icon'] as String?) ?? ''] ??
+        Icons.water_drop_rounded,
+    active: (json['active'] as bool?) ?? true,
+  );
 
   Product copyWith({
     String? id,
@@ -59,15 +60,14 @@ class Product {
     int? price,
     IconData? icon,
     bool? active,
-  }) =>
-      Product(
-        id: id ?? this.id,
-        name: name ?? this.name,
-        description: description ?? this.description,
-        price: price ?? this.price,
-        icon: icon ?? this.icon,
-        active: active ?? this.active,
-      );
+  }) => Product(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    description: description ?? this.description,
+    price: price ?? this.price,
+    icon: icon ?? this.icon,
+    active: active ?? this.active,
+  );
 }
 
 /// Default products used to seed Firestore on first run.

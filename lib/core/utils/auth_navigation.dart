@@ -7,6 +7,8 @@ import '../../screens/customer/customer_shell.dart';
 import '../../screens/owner/owner_shell.dart';
 import '../../screens/rider/rider_shell.dart';
 import '../../screens/shared/profile_completion_screen.dart';
+import '../../services/station_settings_service.dart';
+import '../../services/user_settings_service.dart';
 
 void openProfileSession(
   BuildContext context,
@@ -14,6 +16,8 @@ void openProfileSession(
   bool clearStack = false,
 }) {
   AppStore.instance.setCurrentUserProfile(profile);
+  UserSettingsService.instance.start(profile.uid);
+  StationSettingsService.instance.start();
 
   final Widget destination;
   if (profile.role == UserRole.customer &&

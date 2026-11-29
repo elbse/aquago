@@ -1,0 +1,227 @@
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
+
+import '../../models/saved_address.dart';
+import '../../services/address_service.dart';
+import '../../widgets/app_card.dart';
+import '../../widgets/custom_text_field.dart';
+import '../../widgets/choice_tile.dart';
+
+class SavedAddressesScreen extends StatefulWidget {
+  const SavedAddressesScreen({super.key});
+  @override
+  State<SavedAddressesScreen> createState() => _SavedAddressesScreenState();
+}
+
+class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
+  Future<void> _addOrEdit({SavedAddress? existing}) async {
+    final labelController = TextEditingController(
+      text: existing?.label ?? 'Home',
+    );
+    final addressController = TextEditingController(
+      text: existing?.address ?? '',
+    );
+    var label = existing?.label ?? 'Home';
+    var saving = false;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Text(existing == null ? 'Add address' : 'Edit address'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DropdownButtonFormField<String>(
+                initialValue: label,
+                style: Theme.of(context).textTheme.bodyLarge,
+                items: const [
+                  DropdownMenuItem(value: 'Home', child: Text('Home')),
+                  DropdownMenuItem(value: 'Work', child: Text('Work')),
+                  DropdownMenuItem(value: 'Other', child: Text('Other')),
+                ],
+                onChanged: (value) {
+                  if (value != null) {
+                    setDialogState(() => label = value);
+                  }
+                },
+              ),
+              const SizedBox(height: 12),
+              CustomTextField(label: 'Address', controller: addressController),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: saving
+                  ? null
+                  : () async {
+                      final address = addressController.text.trim();
+                      if (address.isEmpty) return;
+                      setDialogState(() => saving = true);
+                      try {
+                        final uid = FirebaseAuth.instance.currentUser?.uid;
+                        if (uid == null) return;
+                        if (existing == null) {
+                          await AddressService.instance.add(
+                            uid: uid,
+                            label: label,
+                            address: address,
+                          );
+                        } else {
+                          await AddressService.instance.update(
+                            uid: uid,
+                            address: SavedAddress(
+                              id: existing.id,
+                              label: label,
+                              address: address,
+                              isDefault: existing.isDefault,
+                              createdAt: existing.createdAt,
+                              latitude: existing.latitude,
+                              longitude: existing.longitude,
+                            ),
+                          );
+                        }
+                        if (dialogContext.mounted) {
+                          Navigator.of(dialogContext).pop(true);
+                        }
+                      } catch (error) {
+                        setDialogState(() => saving = false);
+                        if (dialogContext.mounted) {
+                          ScaffoldMessenger.of(dialogContext).showSnackBar(
+                            SnackBar(content: Text(error.toString())),
+                          );
+                        }
+                      }
+                    },
+              child: Text(saving ? 'Saving...' : 'Save'),
+            ),
+          ],
+        ),
+      ),
+    );
+    labelController.dispose();
+    addressController.dispose();
+    if (confirmed == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(existing == null ? 'Address added' : 'Address updated'),
+        ),
+      );
+    }
+  }
+
+  Future<void> _delete(SavedAddress address) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete address?'),
+        content: Text('Delete "${address.label}"?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return;
+    try {
+      await AddressService.instance.delete(uid, address.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Address deleted')));
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error.toString())));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Saved addresses')),
+      body: uid == null
+          ? const Center(child: Text('Sign in to view addresses'))
+          : StreamBuilder<List<SavedAddress>>(
+              stream: AddressService.instance.streamAddresses(uid),
+              builder: (context, snapshot) {
+                if (snapshot.hasError) {
+                  return Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text('Could not load addresses'),
+                        TextButton(
+                          onPressed: () => setState(() {}),
+                          child: const Text('Retry'),
+                        ),
+                      ],
+                    ),
+                  );
+                }
+                if (!snapshot.hasData) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                final addresses = snapshot.data!;
+                return ListView(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                  children: [
+                    if (addresses.isEmpty)
+                      const AppCard(child: Text('No saved addresses yet.')),
+                    for (final address in addresses)
+                      AppCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            ChoiceTile(
+                              title: address.label,
+                              subtitle: address.address,
+                              selected: address.isDefault,
+                              onTap: () async {
+                                await AddressService.instance.setDefault(
+                                  uid,
+                                  address.id,
+                                );
+                              },
+                            ),
+                            Row(
+                              children: [
+                                TextButton(
+                                  onPressed: () =>
+                                      _addOrEdit(existing: address),
+                                  child: const Text('Edit'),
+                                ),
+                                TextButton(
+                                  onPressed: () => _delete(address),
+                                  child: const Text('Delete'),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+      floatingActionButton: uid == null
+          ? null
+          : FloatingActionButton(
+              onPressed: () => _addOrEdit(),
+              tooltip: 'Add address',
+              child: const Icon(Icons.add),
+            ),
+    );
+  }
+}

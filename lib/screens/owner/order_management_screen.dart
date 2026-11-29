@@ -6,11 +6,17 @@ import '../../models/order.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/filter_bar.dart';
 import '../../widgets/order_card.dart';
-import '../../widgets/section_header.dart';
 import '../shared/order_detail_screen.dart';
 
 class OrderManagementScreen extends StatefulWidget {
-  const OrderManagementScreen({super.key});
+  const OrderManagementScreen({
+    super.key,
+    this.initialFilter = 0,
+    this.onOpenDispatch,
+  });
+
+  final int initialFilter;
+  final VoidCallback? onOpenDispatch;
 
   @override
   State<OrderManagementScreen> createState() => _OrderManagementScreenState();
@@ -24,7 +30,13 @@ class _OrderManagementScreenState extends State<OrderManagementScreen> {
     'Out for Delivery',
     'Delivered',
   ];
-  int _filter = 0;
+  late int _filter;
+
+  @override
+  void initState() {
+    super.initState();
+    _filter = widget.initialFilter;
+  }
 
   bool _matches(Order o) => switch (_filter) {
     1 => o.status == OrderStatus.pending,
@@ -38,34 +50,45 @@ class _OrderManagementScreenState extends State<OrderManagementScreen> {
   Widget build(BuildContext context) {
     final store = AppStore.instance;
 
-    return ListenableBuilder(
-      listenable: store,
-      builder: (context, _) {
-        final orders = store.orders.where(_matches).toList()
-          ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Orders'),
+        actions: [
+          IconButton(
+            tooltip: 'Dispatch board',
+            onPressed: widget.onOpenDispatch,
+            icon: const Icon(Icons.route_rounded),
+          ),
+        ],
+      ),
+      body: ListenableBuilder(
+        listenable: store,
+        builder: (context, _) {
+          final orders = store.orders.where(_matches).toList()
+            ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
-        return ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-          children: [
-            const PageTitle('Orders'),
-            FilterBar(
-              options: _filters,
-              selected: _filter,
-              onChanged: (i) => setState(() => _filter = i),
-            ),
-            const SizedBox(height: 16),
-            if (orders.isEmpty)
-              AppCard(
-                child: Text('No orders in this list.', style: context.tBody),
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+            children: [
+              FilterBar(
+                options: _filters,
+                selected: _filter,
+                onChanged: (i) => setState(() => _filter = i),
               ),
-            for (final order in orders)
-              OrderCard(
-                order: order,
-                onTap: () => openOrderDetail(context, order, ownerMode: true),
-              ),
-          ],
-        );
-      },
+              const SizedBox(height: 16),
+              if (orders.isEmpty)
+                AppCard(
+                  child: Text('No orders in this list.', style: context.tBody),
+                ),
+              for (final order in orders)
+                OrderCard(
+                  order: order,
+                  onTap: () => openOrderDetail(context, order, ownerMode: true),
+                ),
+            ],
+          );
+        },
+      ),
     );
   }
 }

@@ -9,8 +9,10 @@ import '../../widgets/app_card.dart';
 import '../../widgets/role_shell.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/stat_card.dart';
-import '../../widgets/status_chip.dart';
 import 'delivery_details_screen.dart';
+import '../../services/user_settings_service.dart';
+
+import 'package:firebase_auth/firebase_auth.dart';
 
 class RiderHomeScreen extends StatelessWidget {
   const RiderHomeScreen({super.key});
@@ -40,6 +42,13 @@ class RiderHomeScreen extends StatelessWidget {
             .length;
         final next = assigned.isEmpty ? null : assigned.first;
         final later = assigned.skip(1).toList();
+        final profile = store.currentUserProfile;
+        final onDuty = profile?.onDuty ?? false;
+        final hasActiveDelivery = store.riderOrders.any(
+          (order) =>
+              order.status == OrderStatus.preparing ||
+              order.status == OrderStatus.outForDelivery,
+        );
 
         return ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
@@ -51,10 +60,34 @@ class RiderHomeScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text('Good day,', style: context.tBody),
-                    Text('Ramon', style: context.tHeading),
+                    Text(
+                      profile?.firstName ?? 'there',
+                      style: context.tHeading,
+                    ),
                   ],
                 ),
-                const StatusChip('On duty', tone: Tone.success),
+                ActionChip(
+                  avatar: Icon(
+                    onDuty ? Icons.check_circle : Icons.circle_outlined,
+                    size: 18,
+                  ),
+                  label: Text(onDuty ? 'On duty' : 'Off duty'),
+                  onPressed: () async {
+                    if (onDuty && hasActiveDelivery) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Cannot go off duty while you have active deliveries.',
+                          ),
+                        ),
+                      );
+                      return;
+                    }
+                    final uid = FirebaseAuth.instance.currentUser?.uid;
+                    if (uid == null) return;
+                    await UserSettingsService.instance.setOnDuty(uid, !onDuty);
+                  },
+                ),
               ],
             ),
             const SizedBox(height: 16),

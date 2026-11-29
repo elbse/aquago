@@ -76,6 +76,8 @@ class OrderDetailScreen extends StatelessWidget {
                     InfoRow('Total', peso(order.total), bold: true),
                     InfoRow('Payment', order.payment.label),
                     InfoRow('Schedule', order.schedule),
+                    if (ownerMode)
+                      InfoRow('Rider', order.rider ?? 'Unassigned'),
                   ],
                 ),
               ),

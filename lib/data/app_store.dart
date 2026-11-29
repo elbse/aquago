@@ -7,6 +7,8 @@ import '../models/order_lifecycle.dart';
 import '../models/user_role.dart';
 import '../models/user_profile.dart';
 import '../services/user_service.dart';
+import '../services/station_settings_service.dart';
+import '../models/settings_validators.dart';
 
 /// One shared, in-memory store so all three roles see the same data.
 /// Example: the customer places an order, the owner accepts it, the rider
@@ -18,9 +20,6 @@ class AppStore extends ChangeNotifier {
   }
 
   static final AppStore instance = AppStore._();
-
-  static const String customerName = 'Maria Santos';
-  static const String riderName = 'Ramon Garcia';
 
   // Sample numbers for "today" that live orders add to.
   static const int baseSalesToday = 8450;
@@ -53,11 +52,7 @@ class AppStore extends ChangeNotifier {
   List<Order> get myOrders {
     final user = currentUserProfile;
     final list = orders
-        .where(
-          (order) => user == null
-              ? order.customerName == customerName
-              : order.customerId == user.uid,
-        )
+        .where((order) => user != null && order.customerId == user.uid)
         .toList();
     list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return list;
@@ -115,18 +110,38 @@ class AppStore extends ChangeNotifier {
     required String address,
     required String schedule,
     required PaymentMethod payment,
+    DateTime? scheduledStart,
   }) {
+    final settings = StationSettingsService.instance.settings;
+    final index = kProducts.indexWhere((item) => item.id == product.id);
+    final stationProduct = index >= 0 && index < settings.products.length
+        ? settings.products[index]
+        : null;
+    if (stationProduct != null && !stationProduct.available) {
+      throw const LifecycleException('This product is unavailable.');
+    }
+    final snappedProduct = stationProduct == null
+        ? product
+        : product.copyWith(price: stationProduct.price);
+    final snappedFee = calculateDeliveryFee(
+      quantity: quantity,
+      deliveryFee: settings.deliveryFee,
+      freeDeliveryMinGallons: settings.freeDeliveryMinGallons,
+    );
     final order = Order(
       id: 'AG-${_nextNumber.toString().padLeft(4, '0')}',
-      customerName: currentUserProfile?.name ?? customerName,
-      phone: currentUserProfile?.phone ?? '0917 123 4567',
+      customerName: currentUserProfile?.displayName ?? 'there',
+      phone: currentUserProfile?.phone ?? '',
       address: address,
-      product: product,
+      product: snappedProduct,
       quantity: quantity,
       payment: payment,
       schedule: schedule,
       createdAt: DateTime.now(),
+      scheduledStart: scheduledStart,
       customerId: currentUserProfile?.uid,
+      unitPrice: snappedProduct.price,
+      deliveryFee: snappedFee,
     )..seedTimeline();
     _nextNumber++;
     sessionOrders++;
@@ -146,10 +161,11 @@ class AppStore extends ChangeNotifier {
   Future<void> assignRider(Order order, String riderUid) async {
     _checkLifecycle(order: order, assigningRider: true);
     final rider = await UserService.instance.getUserProfile(riderUid);
-    if (rider == null || rider.uid.isEmpty || rider.role != UserRole.rider) {
-      throw const LifecycleException(
-        'Choose an existing account with the rider role.',
-      );
+    if (rider == null ||
+        rider.uid.isEmpty ||
+        rider.role != UserRole.rider ||
+        !rider.active) {
+      throw const LifecycleException('Choose an active rider account.');
     }
     order.rider = rider.name;
     order.riderId = rider.uid;
@@ -310,7 +326,6 @@ class AppStore extends ChangeNotifier {
         'Today, 2:00–4:00 PM',
         OrderStatus.preparing,
         const Duration(minutes: 40),
-        rider: riderName,
         notes: 'Leave at the gate. Collect empty gallons.',
       ),
       make(
@@ -337,7 +352,6 @@ class AppStore extends ChangeNotifier {
         'Delivered',
         OrderStatus.delivered,
         const Duration(days: 3),
-        rider: riderName,
       ),
       make(
         'AG-0008',
@@ -350,7 +364,6 @@ class AppStore extends ChangeNotifier {
         'Delivered',
         OrderStatus.delivered,
         const Duration(days: 1),
-        rider: riderName,
       ),
       make(
         'AG-0006',
@@ -363,7 +376,6 @@ class AppStore extends ChangeNotifier {
         'Delivered',
         OrderStatus.delivered,
         const Duration(days: 10),
-        rider: riderName,
       ),
       make(
         'AG-0005',
@@ -376,7 +388,6 @@ class AppStore extends ChangeNotifier {
         'Delivered',
         OrderStatus.delivered,
         const Duration(days: 2),
-        rider: riderName,
       ),
       make(
         'AG-0003',

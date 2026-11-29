@@ -32,7 +32,12 @@ void main() {
 
     test('icon key lookup round-trips for all kIconLookup entries', () {
       for (final entry in kIconLookup.entries) {
-        final json = {'icon': entry.key, 'name': 'x', 'description': 'x', 'price': 10};
+        final json = {
+          'icon': entry.key,
+          'name': 'x',
+          'description': 'x',
+          'price': 10,
+        };
         final product = Product.fromJson(json);
         expect(product.icon, entry.value);
         expect(iconKey(product.icon), entry.key);
@@ -154,6 +159,7 @@ void main() {
         payment: PaymentMethod.cash,
         schedule: 'Today, 2:00–4:00 PM',
         createdAt: DateTime(2026, 11, 28, 10),
+        scheduledStart: DateTime(2026, 11, 28, 14),
         status: OrderStatus.preparing,
         rider: 'Ramon Garcia',
         customerId: 'uid_customer',
@@ -175,6 +181,7 @@ void main() {
       expect(restored.payment, original.payment);
       expect(restored.schedule, original.schedule);
       expect(restored.createdAt, original.createdAt);
+      expect(restored.scheduledStart, original.scheduledStart);
       expect(restored.status, original.status);
       expect(restored.rider, original.rider);
       expect(restored.customerId, original.customerId);
@@ -183,6 +190,22 @@ void main() {
       expect(restored.lat, original.lat);
       expect(restored.lng, original.lng);
       expect(restored.deliveryFee, original.deliveryFee);
+    });
+
+    test('old orders without scheduledStart remain readable', () {
+      final legacyJson = Order(
+        id: 'AG-LEGACY',
+        customerName: 'Customer',
+        phone: '',
+        address: '',
+        product: kProducts.first,
+        quantity: 1,
+        payment: PaymentMethod.cash,
+        schedule: 'Today',
+        createdAt: DateTime(2026),
+      ).toJson()..remove('scheduledStart');
+
+      expect(Order.fromJson(legacyJson).scheduledStart, isNull);
     });
 
     test('round-trip with proof', () {

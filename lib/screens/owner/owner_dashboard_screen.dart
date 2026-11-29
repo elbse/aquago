@@ -4,6 +4,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../core/utils/format.dart';
 import '../../data/app_store.dart';
+import '../../models/order.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/bar_chart.dart';
 import '../../widgets/order_card.dart';
@@ -11,6 +12,7 @@ import '../../widgets/role_shell.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/stat_card.dart';
 import '../shared/order_detail_screen.dart';
+import 'dispatch_board_screen.dart';
 import 'delivery_management_screen.dart';
 import 'gallon_tracking_screen.dart';
 
@@ -26,6 +28,14 @@ class OwnerDashboardScreen extends StatelessWidget {
       builder: (context, _) {
         final recent = [...store.orders]
           ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+        final waitingCount = store.orders
+            .where(
+              (order) =>
+                  order.riderId == null &&
+                  (order.status == OrderStatus.accepted ||
+                      order.status == OrderStatus.preparing),
+            )
+            .length;
         final now = DateTime.now();
         const weekdays = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
         final labels = [
@@ -44,7 +54,7 @@ class OwnerDashboardScreen extends StatelessWidget {
                   children: [
                     Text('Welcome back,', style: context.tBody),
                     Text(
-                      'BlueDrop Station',
+                      store.currentUserProfile?.displayName ?? 'there',
                       style: context.tBig.copyWith(fontSize: 22),
                     ),
                   ],
@@ -109,6 +119,16 @@ class OwnerDashboardScreen extends StatelessWidget {
                   label: 'Customers',
                   onTap: () => RoleShell.of(context)?.goTo(2),
                 ),
+                _QuickAction(
+                  icon: Icons.route_rounded,
+                  label: 'Dispatch',
+                  badgeCount: waitingCount,
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const DispatchBoardScreen(),
+                    ),
+                  ),
+                ),
               ],
             ),
             const SectionHeader('Sales overview', action: 'Last 7 days'),
@@ -142,11 +162,13 @@ class _QuickAction extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.onTap,
+    this.badgeCount = 0,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
+  final int badgeCount;
 
   @override
   Widget build(BuildContext context) {
@@ -158,14 +180,44 @@ class _QuickAction extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 4),
           child: Column(
             children: [
-              Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  color: AppColors.primaryLight,
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                child: Icon(icon, color: AppColors.primary, size: 26),
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Container(
+                    width: 56,
+                    height: 56,
+                    decoration: BoxDecoration(
+                      color: AppColors.primaryLight,
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: Icon(icon, color: AppColors.primary, size: 26),
+                  ),
+                  if (badgeCount > 0)
+                    Positioned(
+                      top: -5,
+                      right: -7,
+                      child: Container(
+                        constraints: const BoxConstraints(
+                          minWidth: 20,
+                          minHeight: 20,
+                        ),
+                        padding: const EdgeInsets.symmetric(horizontal: 5),
+                        alignment: Alignment.center,
+                        decoration: const BoxDecoration(
+                          color: AppColors.error,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Text(
+                          badgeCount > 99 ? '99+' : '$badgeCount',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
               ),
               const SizedBox(height: 6),
               Text(label, style: context.tBody.copyWith(fontSize: 12)),

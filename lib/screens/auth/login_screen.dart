@@ -7,7 +7,6 @@ import '../../services/user_service.dart';
 import '../../widgets/aquago_mark.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/custom_text_field.dart';
-import '../../core/theme/app_colors.dart';
 import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -162,10 +161,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     CustomTextField(
                       label: 'Email address',
                       hint: 'name@email.com',
-                      textColor: Colors.black,
-                      labelColor: AppColors.primaryDark,
-                      hintColor: Colors.grey,
-                      iconColor: AppColors.primary,
                       controller: _email,
                       prefixIcon: Icons.mail_outline_rounded,
                       keyboardType: TextInputType.emailAddress,
@@ -178,10 +173,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     CustomTextField(
                       label: 'Password',
                       hint: 'Your password',
-                      textColor: Colors.black,
-                      labelColor: AppColors.primaryDark,
-                      hintColor: Colors.grey,
-                      iconColor: AppColors.primary,
                       controller: _password,
                       prefixIcon: Icons.lock_outline_rounded,
                       isPassword: true,

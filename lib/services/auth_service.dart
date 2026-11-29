@@ -25,6 +25,7 @@ class AuthService {
         email: email.trim(),
         password: password,
       );
+      await _ensureActive(cred.user);
       return cred.user!;
     } on FirebaseAuthException catch (e) {
       throw AuthException.fromCode(e.code);
@@ -51,12 +52,19 @@ class AuthService {
       final snapshot = await userRef.get();
       final data = snapshot.data();
       if (snapshot.exists && data != null) {
-        return UserProfile.fromJson({...data, 'uid': fbUser.uid});
+        final profile = UserProfile.fromJson({...data, 'uid': fbUser.uid});
+        if (!profile.active) {
+          await _auth.signOut();
+          throw const AuthException(
+            'This account has been deactivated. Contact the station owner.',
+          );
+        }
+        return profile;
       }
 
       final profile = UserProfile(
         uid: fbUser.uid,
-        name: fbUser.displayName ?? 'Customer',
+        name: fbUser.displayName?.trim() ?? '',
         email: fbUser.email ?? '',
         phone: '',
         address: '',
@@ -103,6 +111,17 @@ class AuthService {
       await _google.signOut();
     } finally {
       await _auth.signOut();
+    }
+  }
+
+  Future<void> _ensureActive(User? user) async {
+    if (user == null) return;
+    final snapshot = await _db.collection('users').doc(user.uid).get();
+    if (snapshot.exists && (snapshot.data()?['active'] as bool?) == false) {
+      await _auth.signOut();
+      throw const AuthException(
+        'This account has been deactivated. Contact the station owner.',
+      );
     }
   }
 

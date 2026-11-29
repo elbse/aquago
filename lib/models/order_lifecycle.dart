@@ -6,7 +6,7 @@ class OrderLifecycle {
   OrderLifecycle._();
 
   static const Map<OrderStatus, Map<OrderStatus, Set<UserRole>>>
-      transitionRoles = {
+  transitionRoles = {
     OrderStatus.pending: {
       OrderStatus.accepted: {UserRole.owner},
       OrderStatus.cancelled: {UserRole.owner, UserRole.customer},
@@ -30,20 +30,18 @@ class OrderLifecycle {
     required OrderStatus from,
     required OrderStatus to,
     required UserRole role,
-  }) =>
-      transitionRoles[from]?[to]?.contains(role) ?? false;
+  }) => transitionRoles[from]?[to]?.contains(role) ?? false;
 
   static List<OrderStatus> allowedNext({
     required Order order,
     required UserProfile user,
-  }) =>
-      OrderStatus.values
-          .where(
-            (status) =>
-                canTransition(from: order.status, to: status, role: user.role) &&
-                _identityAllows(order: order, user: user, to: status),
-          )
-          .toList(growable: false);
+  }) => OrderStatus.values
+      .where(
+        (status) =>
+            canTransition(from: order.status, to: status, role: user.role) &&
+            _identityAllows(order: order, user: user, to: status),
+      )
+      .toList(growable: false);
 
   static String? blockReason({
     required Order order,
@@ -70,10 +68,15 @@ class OrderLifecycle {
     return null;
   }
 
-  static bool canAssignRider(Order order, UserProfile user) =>
+  static bool canAssignRider(
+    Order order,
+    UserProfile user, {
+    UserProfile? rider,
+  }) =>
       user.role == UserRole.owner &&
       (order.status == OrderStatus.accepted ||
-          order.status == OrderStatus.preparing);
+          order.status == OrderStatus.preparing) &&
+      (rider == null || (rider.role == UserRole.rider && rider.active));
 
   static String? proofProblem(DeliveryProof? proof, PaymentMethod payment) {
     if (proof == null ||

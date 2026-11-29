@@ -12,6 +12,8 @@ import '../../widgets/role_shell.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/status_chip.dart';
 import 'order_screen.dart';
+import '../../services/station_settings_service.dart';
+import '../../services/user_settings_service.dart';
 
 class CustomerHomeScreen extends StatelessWidget {
   const CustomerHomeScreen({super.key});
@@ -37,8 +39,18 @@ class CustomerHomeScreen extends StatelessWidget {
     final store = AppStore.instance;
 
     return ListenableBuilder(
-      listenable: store,
+      listenable: Listenable.merge([
+        store,
+        StationSettingsService.instance,
+        UserSettingsService.instance,
+      ]),
       builder: (context, _) {
+        final profile = store.currentUserProfile;
+        final station = StationSettingsService.instance.settings;
+        final address = profile?.address.isNotEmpty == true
+            ? profile!.address
+            : 'No saved address';
+        final open = station.isOpenAt(DateTime.now());
         final current = store.currentOrder;
         final recent = store.myOrders
             .where((o) => !o.isActive)
@@ -55,7 +67,10 @@ class CustomerHomeScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text('Good morning,', style: context.tBody),
-                    Text('Maria', style: context.tHeading),
+                    Text(
+                      profile?.firstName ?? 'there',
+                      style: context.tHeading,
+                    ),
                   ],
                 ),
                 IconButton(
@@ -65,6 +80,8 @@ class CustomerHomeScreen extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 12),
+            Text(station.name, style: context.tTitle),
+            const SizedBox(height: 8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
@@ -82,7 +99,7 @@ class CustomerHomeScreen extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Blk 5 Lot 3, Brgy. Mintal',
+                      address,
                       style: context.tBody.copyWith(
                         color: AppColors.textPrimary,
                       ),
@@ -91,6 +108,11 @@ class CustomerHomeScreen extends StatelessWidget {
                   const Icon(Icons.keyboard_arrow_down_rounded, size: 20),
                 ],
               ),
+            ),
+            const SizedBox(height: 8),
+            StatusChip(
+              open ? 'Open now' : 'Closed',
+              tone: open ? Tone.success : Tone.neutral,
             ),
             const SizedBox(height: 16),
             Container(
@@ -117,7 +139,9 @@ class CustomerHomeScreen extends StatelessWidget {
                       SizedBox(
                         width: 210,
                         child: Text(
-                          'Free delivery on 5 gallons or more',
+                          station.freeDeliveryMinGallons == 0
+                              ? 'Standard delivery fee applies'
+                              : 'Free delivery on ${station.freeDeliveryMinGallons} gallons or more',
                           style: context.tTitle.copyWith(
                             color: Colors.white,
                             fontSize: 17,
@@ -153,44 +177,72 @@ class CustomerHomeScreen extends StatelessWidget {
               ),
             ),
             const SectionHeader('Quick order'),
-            for (final product in kProducts)
-              AppCard(
-                margin: const EdgeInsets.only(bottom: 10),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => OrderScreen(initialProduct: product),
+            for (var i = 0; i < kProducts.length; i++)
+              if (StationSettingsService
+                  .instance
+                  .settings
+                  .products[i]
+                  .available)
+                AppCard(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => OrderScreen(
+                        initialProduct: kProducts[i].copyWith(
+                          price: StationSettingsService
+                              .instance
+                              .settings
+                              .products[i]
+                              .price,
+                        ),
+                      ),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: const BoxDecoration(
+                          color: AppColors.primaryLight,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          kProducts[i].icon,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(kProducts[i].name, style: context.tTitle),
+                            Text(
+                              kProducts[i].description,
+                              style: context.tBody,
+                            ),
+                          ],
+                        ),
+                      ),
+                      Text(
+                        peso(
+                          StationSettingsService
+                              .instance
+                              .settings
+                              .products[i]
+                              .price,
+                        ),
+                        style: context.tTitle,
+                      ),
+                      const SizedBox(width: 8),
+                      const Icon(
+                        Icons.add_circle_rounded,
+                        color: AppColors.primary,
+                      ),
+                    ],
                   ),
                 ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: const BoxDecoration(
-                        color: AppColors.primaryLight,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(product.icon, color: AppColors.primary),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(product.name, style: context.tTitle),
-                          Text(product.description, style: context.tBody),
-                        ],
-                      ),
-                    ),
-                    Text(peso(product.price), style: context.tTitle),
-                    const SizedBox(width: 8),
-                    const Icon(
-                      Icons.add_circle_rounded,
-                      color: AppColors.primary,
-                    ),
-                  ],
-                ),
-              ),
             if (current != null && current.isActive) ...[
               const SectionHeader('Active order'),
               AppCard(

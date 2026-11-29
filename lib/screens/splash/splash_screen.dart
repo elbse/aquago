@@ -82,6 +82,19 @@ class _SplashScreenState extends State<SplashScreen>
         _navigate(const LoginScreen());
         return;
       }
+      if (!profile.active) {
+        await AuthService.instance.signOut();
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'This account has been deactivated. Contact the station owner.',
+            ),
+          ),
+        );
+        _navigate(const LoginScreen());
+        return;
+      }
 
       openProfileSession(context, profile);
     } catch (_) {

@@ -42,8 +42,67 @@ service cloud.firestore {
     }
 
     match /users/{uid} {
+      // A normal signed-in user can read profiles. Addressed profiles are
+      // otherwise updated only through the rules below.
       allow read: if signedIn();
-      allow create, update: if signedIn() && request.auth.uid == uid;
+
+      // Self-registration is allowed only for customers.
+      allow create: if signedIn()
+          && request.auth.uid == uid
+          && request.resource.data.role == 'customer';
+
+      // Owners may create rider accounts, but never other roles.
+      allow create: if isOwner()
+          && request.resource.data.role == 'rider';
+
+      // A user may update their own profile but may never change role or
+      // active status.
+      allow update: if signedIn()
+          && request.auth.uid == uid
+          && role() != 'rider'
+          && request.resource.data.role == resource.data.role
+          && request.resource.data.get('active', true)
+              == resource.data.get('active', true);
+
+      // Owners may maintain rider identity, vehicle details, and capacity.
+      allow update: if isOwner()
+          && resource.data.role == 'rider'
+          && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly([
+                'name',
+                'phone',
+                'active',
+                'vehicleType',
+                'vehicleLabel',
+                'plateNumber',
+                'capacityGallons'
+              ]);
+
+      // Riders may edit their own contact and vehicle details, never capacity.
+      allow update: if isRider()
+          && request.auth.uid == uid
+          && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly([
+                'onDuty',
+                'phone',
+                'vehicleType',
+                'vehicleLabel',
+                'plateNumber',
+                'emergencyContactName',
+                'emergencyContactPhone'
+              ]);
+
+      // Customer saved addresses are private to their owner.
+      match /addresses/{addressId} {
+        allow read, write: if signedIn() && request.auth.uid == uid;
+      }
+    }
+
+    // Station settings are public to signed-in app users, but only owners
+    // may create or update them.
+    match /settings/{document} {
+      allow read: if signedIn();
+      allow write: if isOwner();
     }
 
     match /orders/{orderId} {
@@ -114,10 +173,12 @@ service cloud.firestore {
             (
               request.resource.data.riderId is string
               && get(/databases/$(database)/documents/users/$(request.resource.data.riderId)).data.role == 'rider'
+              && get(/databases/$(database)/documents/users/$(request.resource.data.riderId)).data.get('active', true) == true
             )
             || (
               request.resource.data.riderUid is string
               && get(/databases/$(database)/documents/users/$(request.resource.data.riderUid)).data.role == 'rider'
+              && get(/databases/$(database)/documents/users/$(request.resource.data.riderUid)).data.get('active', true) == true
             )
           )
           && request.resource.data.diff(resource.data).affectedKeys()

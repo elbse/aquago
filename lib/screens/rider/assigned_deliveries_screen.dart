@@ -6,6 +6,7 @@ import '../../core/utils/format.dart';
 import '../../core/utils/navigation.dart';
 import '../../data/app_store.dart';
 import '../../models/order.dart';
+import '../../models/order_lifecycle.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/status_chip.dart';
@@ -22,10 +23,22 @@ class AssignedDeliveriesScreen extends StatelessWidget {
       listenable: store,
       builder: (context, _) {
         final orders = store.riderOrders;
+        final preparing = orders
+            .where((order) => order.status == OrderStatus.preparing)
+            .toList(growable: false);
         return ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
           children: [
             const PageTitle('Deliveries'),
+            if (preparing.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: FilledButton.icon(
+                  onPressed: () => _startTrip(context, preparing),
+                  icon: const Icon(Icons.local_shipping_rounded),
+                  label: Text('Start trip (${preparing.length} orders)'),
+                ),
+              ),
             if (orders.isEmpty)
               AppCard(
                 child: Text(
@@ -39,6 +52,60 @@ class AssignedDeliveriesScreen extends StatelessWidget {
       },
     );
   }
+}
+
+Future<void> _startTrip(BuildContext context, List<Order> orders) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text('Start trip?'),
+      content: Text(
+        'Mark all ${orders.length} preparing orders as out for delivery?',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+          child: const Text('Start trip'),
+        ),
+      ],
+    ),
+  );
+  if (confirmed != true || !context.mounted) return;
+
+  var started = 0;
+  final skipped = <String>[];
+  for (final order in orders) {
+    try {
+      AppStore.instance.setStatus(order, OrderStatus.outForDelivery);
+      started++;
+    } on LifecycleException catch (error) {
+      skipped.add('${order.id}: ${error.message}');
+    }
+  }
+
+  if (!context.mounted) return;
+  await showDialog<void>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text('Trip started'),
+      content: Text(
+        [
+          '$started orders started.',
+          if (skipped.isNotEmpty) 'Skipped:\n${skipped.join('\n')}',
+        ].join('\n\n'),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(),
+          child: const Text('Done'),
+        ),
+      ],
+    ),
+  );
 }
 
 class _DeliveryCard extends StatelessWidget {

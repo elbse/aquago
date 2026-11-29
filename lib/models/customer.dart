@@ -26,28 +26,28 @@ class Customer {
   String get initials => initialsOf(name);
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'phone': phone,
-        'address': address,
-        'orders': orders,
-        'balance': balance,
-        'gallons': gallons,
-        if (lat != null) 'lat': lat,
-        if (lng != null) 'lng': lng,
-      };
+    'id': id,
+    'name': name,
+    'phone': phone,
+    'address': address,
+    'orders': orders,
+    'balance': balance,
+    'gallons': gallons,
+    if (lat != null) 'lat': lat,
+    if (lng != null) 'lng': lng,
+  };
 
   factory Customer.fromJson(Map<String, dynamic> json) => Customer(
-        id: (json['id'] as String?) ?? '',
-        name: (json['name'] as String?) ?? '',
-        phone: (json['phone'] as String?) ?? '',
-        address: (json['address'] as String?) ?? '',
-        orders: (json['orders'] as num?)?.toInt() ?? 0,
-        balance: (json['balance'] as num?)?.toInt() ?? 0,
-        gallons: (json['gallons'] as num?)?.toInt() ?? 0,
-        lat: (json['lat'] as num?)?.toDouble(),
-        lng: (json['lng'] as num?)?.toDouble(),
-      );
+    id: (json['id'] as String?) ?? '',
+    name: (json['name'] as String?) ?? '',
+    phone: (json['phone'] as String?) ?? '',
+    address: (json['address'] as String?) ?? '',
+    orders: (json['orders'] as num?)?.toInt() ?? 0,
+    balance: (json['balance'] as num?)?.toInt() ?? 0,
+    gallons: (json['gallons'] as num?)?.toInt() ?? 0,
+    lat: (json['lat'] as num?)?.toDouble(),
+    lng: (json['lng'] as num?)?.toDouble(),
+  );
 
   Customer copyWith({
     String? id,
@@ -59,16 +59,15 @@ class Customer {
     int? gallons,
     double? lat,
     double? lng,
-  }) =>
-      Customer(
-        id: id ?? this.id,
-        name: name ?? this.name,
-        phone: phone ?? this.phone,
-        address: address ?? this.address,
-        orders: orders ?? this.orders,
-        balance: balance ?? this.balance,
-        gallons: gallons ?? this.gallons,
-        lat: lat ?? this.lat,
-        lng: lng ?? this.lng,
-      );
+  }) => Customer(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    phone: phone ?? this.phone,
+    address: address ?? this.address,
+    orders: orders ?? this.orders,
+    balance: balance ?? this.balance,
+    gallons: gallons ?? this.gallons,
+    lat: lat ?? this.lat,
+    lng: lng ?? this.lng,
+  );
 }

@@ -19,6 +19,7 @@ class AppColors {
   static const Color success = Color(0xFF16A34A);
   static const Color warning = Color(0xFFF59E0B);
   static const Color error = Color(0xFFEF4444);
+  static const Color errorText = Color(0xFFB91C1C);
 
   static const Color orange = warning;
   static const Color blue = primary;

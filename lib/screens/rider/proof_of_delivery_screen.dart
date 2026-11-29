@@ -39,16 +39,15 @@ class _ProofOfDeliveryScreenState extends State<ProofOfDeliveryScreen> {
   Order get order => widget.order;
   bool get _isCash => order.payment == PaymentMethod.cash;
   DeliveryProof get _proof => DeliveryProof(
-        photoPath: _photoPath,
-        hasPhoto: _photoPath != null && _photoPath!.trim().isNotEmpty,
-        receivedBy: _receivedBy.text.trim(),
-        deliveredAt: DateTime.now(),
-        cashCollected: _isCash && _cashCollected,
-        gallonsReturned: _gallonsReturned,
-        note: _note.text.trim(),
-      );
-  bool get _ready =>
-      OrderLifecycle.proofProblem(_proof, order.payment) == null;
+    photoPath: _photoPath,
+    hasPhoto: _photoPath != null && _photoPath!.trim().isNotEmpty,
+    receivedBy: _receivedBy.text.trim(),
+    deliveredAt: DateTime.now(),
+    cashCollected: _isCash && _cashCollected,
+    gallonsReturned: _gallonsReturned,
+    note: _note.text.trim(),
+  );
+  bool get _ready => OrderLifecycle.proofProblem(_proof, order.payment) == null;
 
   @override
   void dispose() {
@@ -211,7 +210,7 @@ class _ProofOfDeliveryScreenState extends State<ProofOfDeliveryScreen> {
               child: Text(
                 'Take a photo to confirm this delivery.',
                 style: context.tBody.copyWith(
-                  color: AppColors.error,
+                  color: AppColors.errorText,
                   fontSize: 12,
                 ),
               ),

@@ -27,15 +27,22 @@ void main() {
     );
   }
 
-  UserProfile user(UserRole role, {String uid = 'uid'}) => UserProfile(
-        uid: uid,
-        name: 'Test User',
-        email: 'test@example.com',
-        phone: '',
-        address: '',
-        role: role,
-        createdAt: DateTime(2026),
-      );
+  UserProfile user(
+    UserRole role, {
+    String uid = 'uid',
+    bool active = true,
+    bool onDuty = false,
+  }) => UserProfile(
+    uid: uid,
+    name: 'Test User',
+    email: 'test@example.com',
+    phone: '',
+    address: '',
+    role: role,
+    createdAt: DateTime(2026),
+    active: active,
+    onDuty: onDuty,
+  );
 
   group('allowed transitions', () {
     test('all authoritative transitions are allowed', () {
@@ -156,21 +163,30 @@ void main() {
       customerUid: 'customer-1',
     );
 
-    expect(OrderLifecycle.blockReason(
-      order: ownPending,
-      to: OrderStatus.cancelled,
-      user: owner,
-    ), isNull);
-    expect(OrderLifecycle.blockReason(
-      order: otherPending,
-      to: OrderStatus.cancelled,
-      user: owner,
-    ), isNotNull);
-    expect(OrderLifecycle.blockReason(
-      order: ownAccepted,
-      to: OrderStatus.cancelled,
-      user: owner,
-    ), isNotNull);
+    expect(
+      OrderLifecycle.blockReason(
+        order: ownPending,
+        to: OrderStatus.cancelled,
+        user: owner,
+      ),
+      isNull,
+    );
+    expect(
+      OrderLifecycle.blockReason(
+        order: otherPending,
+        to: OrderStatus.cancelled,
+        user: owner,
+      ),
+      isNotNull,
+    );
+    expect(
+      OrderLifecycle.blockReason(
+        order: ownAccepted,
+        to: OrderStatus.cancelled,
+        user: owner,
+      ),
+      isNotNull,
+    );
   });
 
   test('rider must be assigned for lifecycle actions', () {
@@ -204,12 +220,9 @@ void main() {
 
   test('rider assignment is owner-only and status-gated', () {
     final owner = user(UserRole.owner);
-    final rider = user(UserRole.rider);
+    final rider = user(UserRole.rider, onDuty: false);
 
-    for (final status in [
-      OrderStatus.accepted,
-      OrderStatus.preparing,
-    ]) {
+    for (final status in [OrderStatus.accepted, OrderStatus.preparing]) {
       expect(
         OrderLifecycle.canAssignRider(makeOrder(status: status), owner),
         isTrue,
@@ -227,20 +240,47 @@ void main() {
       );
     }
     expect(
-      OrderLifecycle.canAssignRider(makeOrder(status: OrderStatus.accepted), rider),
+      OrderLifecycle.canAssignRider(
+        makeOrder(status: OrderStatus.accepted),
+        rider,
+      ),
+      isFalse,
+    );
+    expect(
+      OrderLifecycle.canAssignRider(
+        makeOrder(status: OrderStatus.accepted),
+        owner,
+        rider: rider,
+      ),
+      isTrue,
+    );
+    expect(
+      OrderLifecycle.canAssignRider(
+        makeOrder(status: OrderStatus.accepted),
+        owner,
+        rider: user(UserRole.rider, active: false),
+      ),
+      isFalse,
+    );
+    expect(
+      OrderLifecycle.canAssignRider(
+        makeOrder(status: OrderStatus.accepted),
+        owner,
+        rider: user(UserRole.customer),
+      ),
       isFalse,
     );
   });
 
   test('proof validation covers every requirement', () {
     DeliveryProof valid({String? photo = '/photo.jpg'}) => DeliveryProof(
-          photoPath: photo,
-          hasPhoto: photo != null,
-          receivedBy: 'Maria',
-          deliveredAt: DateTime(2026),
-          cashCollected: true,
-          gallonsReturned: 0,
-        );
+      photoPath: photo,
+      hasPhoto: photo != null,
+      receivedBy: 'Maria',
+      deliveredAt: DateTime(2026),
+      cashCollected: true,
+      gallonsReturned: 0,
+    );
 
     expect(
       OrderLifecycle.proofProblem(null, PaymentMethod.cash),
@@ -278,10 +318,7 @@ void main() {
       ),
       contains('cash'),
     );
-    expect(
-      OrderLifecycle.proofProblem(valid(), PaymentMethod.gcash),
-      isNull,
-    );
+    expect(OrderLifecycle.proofProblem(valid(), PaymentMethod.gcash), isNull);
     expect(
       OrderLifecycle.proofProblem(
         DeliveryProof(

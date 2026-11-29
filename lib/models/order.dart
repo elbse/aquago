@@ -3,8 +3,7 @@ import 'product.dart';
 enum PaymentMethod { cash, gcash }
 
 extension PaymentMethodX on PaymentMethod {
-  String get label =>
-      this == PaymentMethod.cash ? 'Cash on delivery' : 'GCash';
+  String get label => this == PaymentMethod.cash ? 'Cash on delivery' : 'GCash';
   String get shortLabel => this == PaymentMethod.cash ? 'Cash' : 'GCash';
 
   String toJson() => this == PaymentMethod.cash ? 'cash' : 'gcash';
@@ -24,31 +23,31 @@ enum OrderStatus {
 
 extension OrderStatusX on OrderStatus {
   String get label => switch (this) {
-        OrderStatus.pending => 'Pending',
-        OrderStatus.accepted => 'Accepted',
-        OrderStatus.preparing => 'Preparing',
-        OrderStatus.outForDelivery => 'Out for delivery',
-        OrderStatus.delivered => 'Delivered',
-        OrderStatus.cancelled => 'Cancelled',
-      };
+    OrderStatus.pending => 'Pending',
+    OrderStatus.accepted => 'Accepted',
+    OrderStatus.preparing => 'Preparing',
+    OrderStatus.outForDelivery => 'Out for delivery',
+    OrderStatus.delivered => 'Delivered',
+    OrderStatus.cancelled => 'Cancelled',
+  };
 
   String toJson() => switch (this) {
-        OrderStatus.pending => 'pending',
-        OrderStatus.accepted => 'accepted',
-        OrderStatus.preparing => 'preparing',
-        OrderStatus.outForDelivery => 'out_for_delivery',
-        OrderStatus.delivered => 'delivered',
-        OrderStatus.cancelled => 'cancelled',
-      };
+    OrderStatus.pending => 'pending',
+    OrderStatus.accepted => 'accepted',
+    OrderStatus.preparing => 'preparing',
+    OrderStatus.outForDelivery => 'out_for_delivery',
+    OrderStatus.delivered => 'delivered',
+    OrderStatus.cancelled => 'cancelled',
+  };
 
   static OrderStatus fromJson(String? value) => switch (value) {
-        'accepted' => OrderStatus.accepted,
-        'preparing' => OrderStatus.preparing,
-        'out_for_delivery' => OrderStatus.outForDelivery,
-        'delivered' => OrderStatus.delivered,
-        'cancelled' => OrderStatus.cancelled,
-        _ => OrderStatus.pending,
-      };
+    'accepted' => OrderStatus.accepted,
+    'preparing' => OrderStatus.preparing,
+    'out_for_delivery' => OrderStatus.outForDelivery,
+    'delivered' => OrderStatus.delivered,
+    'cancelled' => OrderStatus.cancelled,
+    _ => OrderStatus.pending,
+  };
 }
 
 /// What the rider records when an order is handed over.
@@ -74,28 +73,29 @@ class DeliveryProof {
   final String note;
 
   Map<String, dynamic> toJson() => {
-        'photoPath': photoPath,
-        'hasPhoto': hasPhoto || (photoPath != null && photoPath!.trim().isNotEmpty),
-        'receivedBy': receivedBy,
-        'deliveredAt': deliveredAt.toIso8601String(),
-        'cashCollected': cashCollected,
-        'gallonsReturned': gallonsReturned,
-        'note': note,
-      };
+    'photoPath': photoPath,
+    'hasPhoto': hasPhoto || (photoPath != null && photoPath!.trim().isNotEmpty),
+    'receivedBy': receivedBy,
+    'deliveredAt': deliveredAt.toIso8601String(),
+    'cashCollected': cashCollected,
+    'gallonsReturned': gallonsReturned,
+    'note': note,
+  };
 
   factory DeliveryProof.fromJson(Map<String, dynamic> json) => DeliveryProof(
-        photoPath: json['photoPath'] as String?,
-        hasPhoto: (json['hasPhoto'] as bool?) ??
-            (json['photoPath'] as String?)?.trim().isNotEmpty ??
-            false,
-        receivedBy: (json['receivedBy'] as String?) ?? '',
-        deliveredAt: json['deliveredAt'] != null
-            ? DateTime.parse(json['deliveredAt'] as String)
-            : DateTime.now(),
-        cashCollected: (json['cashCollected'] as bool?) ?? false,
-        gallonsReturned: (json['gallonsReturned'] as num?)?.toInt() ?? 0,
-        note: (json['note'] as String?) ?? '',
-      );
+    photoPath: json['photoPath'] as String?,
+    hasPhoto:
+        (json['hasPhoto'] as bool?) ??
+        (json['photoPath'] as String?)?.trim().isNotEmpty ??
+        false,
+    receivedBy: (json['receivedBy'] as String?) ?? '',
+    deliveredAt: json['deliveredAt'] != null
+        ? DateTime.parse(json['deliveredAt'] as String)
+        : DateTime.now(),
+    cashCollected: (json['cashCollected'] as bool?) ?? false,
+    gallonsReturned: (json['gallonsReturned'] as num?)?.toInt() ?? 0,
+    note: (json['note'] as String?) ?? '',
+  );
 }
 
 class Order {
@@ -113,16 +113,20 @@ class Order {
     this.rider,
     this.notes = '',
     this.proof,
+    this.scheduledStart,
     String? customerId,
     String? riderId,
     String? customerUid,
     String? riderUid,
     this.lat,
     this.lng,
-  })  : customerId = customerUid ?? customerId,
-        riderId = riderUid ?? riderId,
-        deliveryFee =
-            quantity >= kFreeDeliveryGallons ? 0 : kDeliveryFee;
+    int? unitPrice,
+    int? deliveryFee,
+  }) : customerId = customerUid ?? customerId,
+       riderId = riderUid ?? riderId,
+       unitPrice = unitPrice ?? product.price,
+       deliveryFee =
+           deliveryFee ?? (quantity >= kFreeDeliveryGallons ? 0 : kDeliveryFee);
 
   final String id;
   final String customerName;
@@ -131,9 +135,11 @@ class Order {
   final Product product;
   final int quantity;
   final int deliveryFee;
+  final int unitPrice;
   final PaymentMethod payment;
   final String schedule;
   final DateTime createdAt;
+  final DateTime? scheduledStart;
   final String notes;
 
   /// Firebase Auth UID of the customer — used for Firestore security rules.
@@ -159,7 +165,7 @@ class Order {
   /// When each status was reached (used by the tracking timeline).
   final Map<OrderStatus, DateTime> timeline = {};
 
-  int get subtotal => product.price * quantity;
+  int get subtotal => unitPrice * quantity;
   int get total => subtotal + deliveryFee;
   String get itemLabel => '$quantity × ${product.name}';
   bool get isActive =>
@@ -184,30 +190,33 @@ class Order {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'customerName': customerName,
-        'phone': phone,
-        'address': address,
-        'product': product.toJson(),
-        'quantity': quantity,
-        'deliveryFee': deliveryFee,
-        'payment': payment.toJson(),
-        'schedule': schedule,
-        'createdAt': createdAt.toIso8601String(),
-        'status': status.toJson(),
-        'rider': rider,
-        'riderId': riderId,
-        'riderUid': riderId,
-        'customerId': customerId,
-        'customerUid': customerId,
-        'notes': notes,
-        'proof': proof?.toJson(),
-        if (lat != null) 'lat': lat,
-        if (lng != null) 'lng': lng,
-        'timeline': timeline.map(
-          (k, v) => MapEntry(k.toJson(), v.toIso8601String()),
-        ),
-      };
+    'id': id,
+    'customerName': customerName,
+    'phone': phone,
+    'address': address,
+    'product': product.toJson(),
+    'quantity': quantity,
+    'deliveryFee': deliveryFee,
+    'unitPrice': unitPrice,
+    'payment': payment.toJson(),
+    'schedule': schedule,
+    'createdAt': createdAt.toIso8601String(),
+    if (scheduledStart != null)
+      'scheduledStart': scheduledStart!.toIso8601String(),
+    'status': status.toJson(),
+    'rider': rider,
+    'riderId': riderId,
+    'riderUid': riderId,
+    'customerId': customerId,
+    'customerUid': customerId,
+    'notes': notes,
+    'proof': proof?.toJson(),
+    if (lat != null) 'lat': lat,
+    if (lng != null) 'lng': lng,
+    'timeline': timeline.map(
+      (k, v) => MapEntry(k.toJson(), v.toIso8601String()),
+    ),
+  };
 
   factory Order.fromJson(Map<String, dynamic> json) {
     final product = Product.fromJson(
@@ -226,18 +235,20 @@ class Order {
       createdAt: json['createdAt'] != null
           ? DateTime.parse(json['createdAt'] as String)
           : DateTime.now(),
+      scheduledStart: _dateTimeFromJson(json['scheduledStart']),
       status: OrderStatusX.fromJson(json['status'] as String?),
       rider: json['rider'] as String?,
-      riderId: (json['riderId'] as String?) ??
-          (json['riderUid'] as String?),
-      customerId: (json['customerId'] as String?) ??
-          (json['customerUid'] as String?),
+      riderId: (json['riderId'] as String?) ?? (json['riderUid'] as String?),
+      customerId:
+          (json['customerId'] as String?) ?? (json['customerUid'] as String?),
       notes: (json['notes'] as String?) ?? '',
       proof: json['proof'] != null
           ? DeliveryProof.fromJson(json['proof'] as Map<String, dynamic>)
           : null,
       lat: (json['lat'] as num?)?.toDouble(),
       lng: (json['lng'] as num?)?.toDouble(),
+      unitPrice: (json['unitPrice'] as num?)?.toInt(),
+      deliveryFee: (json['deliveryFee'] as num?)?.toInt(),
     );
 
     // Restore timeline
@@ -252,4 +263,10 @@ class Order {
 
     return order;
   }
+}
+
+DateTime? _dateTimeFromJson(dynamic value) {
+  if (value is DateTime) return value;
+  if (value is String) return DateTime.tryParse(value);
+  return null;
 }

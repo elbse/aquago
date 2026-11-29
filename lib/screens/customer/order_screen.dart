@@ -15,6 +15,14 @@ import '../../widgets/info_row.dart';
 import '../../widgets/qty_stepper.dart';
 import '../../widgets/section_header.dart';
 import 'order_confirmation_screen.dart';
+import '../../services/station_settings_service.dart';
+import '../../services/user_settings_service.dart';
+import '../../services/address_service.dart';
+import '../../models/settings_validators.dart';
+
+import 'package:firebase_auth/firebase_auth.dart';
+
+import '../../models/saved_address.dart';
 
 class OrderScreen extends StatefulWidget {
   const OrderScreen({super.key, this.initialProduct, this.initialQty = 2});
@@ -28,32 +36,47 @@ class OrderScreen extends StatefulWidget {
 
 class _OrderScreenState extends State<OrderScreen> {
   static const _days = ['Today', 'Tomorrow'];
-  static const _slots = [
-    '8:00–10:00 AM',
-    '10:00 AM–12:00 PM',
-    '2:00–4:00 PM',
-    '4:00–6:00 PM',
-  ];
-
   late Product _product = widget.initialProduct ?? kProducts.first;
   late int _qty = widget.initialQty;
   late final TextEditingController _address;
   int _day = 0;
-  int _slot = 2;
+  int _slot = 0;
   PaymentMethod _payment = PaymentMethod.cash;
+  bool _saveAddress = false;
 
   @override
   void initState() {
     super.initState();
-    _address = TextEditingController(
-      text:
-          AppStore.instance.currentUserProfile?.address ??
-          'Blk 5 Lot 3, Brgy. Mintal',
+    final profile = UserSettingsService.instance.profile;
+    _address = TextEditingController(text: profile?.address ?? '');
+    _payment = profile?.defaultPayment == 'gcash'
+        ? PaymentMethod.gcash
+        : PaymentMethod.cash;
+  }
+
+  int get _fee {
+    final settings = StationSettingsService.instance.settings;
+    return calculateDeliveryFee(
+      quantity: _qty,
+      deliveryFee: settings.deliveryFee,
+      freeDeliveryMinGallons: settings.freeDeliveryMinGallons,
     );
   }
 
-  int get _fee => _qty >= kFreeDeliveryGallons ? 0 : kDeliveryFee;
   int get _subtotal => _product.price * _qty;
+
+  List<String> get _slots {
+    final settings = StationSettingsService.instance.settings;
+    final day = DateTime.now().add(Duration(days: _day));
+    final days = const ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+    final hours = settings.hours[days[day.weekday - 1]]!;
+    return generateDeliverySlots(
+      day: day,
+      open: hours.open,
+      close: hours.close,
+      closed: hours.closed,
+    );
+  }
 
   @override
   void dispose() {
@@ -61,23 +84,72 @@ class _OrderScreenState extends State<OrderScreen> {
     super.dispose();
   }
 
-  void _placeOrder() {
+  void _placeOrder() async {
     if (_address.text.trim().isEmpty) {
       showToast(context, 'Enter a delivery address.');
       return;
     }
+    final slots = _slots;
+    if (slots.isEmpty) {
+      showToast(context, 'The station is closed on this day.');
+      return;
+    }
+    if (_slot >= slots.length) _slot = 0;
+    final selectedDay = DateTime.now().add(Duration(days: _day));
+    final selectedDayLabel = _days[_day];
+    final selectedSlot = slots[_slot];
+    final scheduledStart = _scheduledStart(selectedDay, selectedSlot);
+    if (scheduledStart == null) {
+      showToast(context, 'Could not read the selected delivery time.');
+      return;
+    }
+    if (_saveAddress) {
+      final uid = FirebaseAuth.instance.currentUser?.uid;
+      if (uid != null) {
+        try {
+          await AddressService.instance.add(
+            uid: uid,
+            label: 'Other',
+            address: _address.text,
+          );
+        } catch (error) {
+          if (!mounted) return;
+          showToast(context, error.toString());
+          return;
+        }
+      }
+    }
+    if (!mounted) return;
     final order = AppStore.instance.placeOrder(
       product: _product,
       quantity: _qty,
       address: _address.text.trim(),
-      schedule: '${_days[_day]}, ${_slots[_slot]}',
+      schedule: '$selectedDayLabel, $selectedSlot',
       payment: _payment,
+      scheduledStart: scheduledStart,
     );
     Navigator.of(context).pushReplacement(
       MaterialPageRoute<void>(
         builder: (_) => OrderConfirmationScreen(order: order),
       ),
     );
+  }
+
+  DateTime? _scheduledStart(DateTime day, String slot) {
+    final startText = slot.split('-').first.trim();
+    final match = RegExp(
+      r'^(\d{1,2}):(\d{2})\s*(AM|PM)$',
+      caseSensitive: false,
+    ).firstMatch(startText);
+    if (match == null) return null;
+
+    var hour = int.parse(match.group(1)!);
+    final minute = int.parse(match.group(2)!);
+    final period = match.group(3)!.toUpperCase();
+    if (hour < 1 || hour > 12 || minute > 59) return null;
+    if (period == 'PM' && hour != 12) hour += 12;
+    if (period == 'AM' && hour == 12) hour = 0;
+    return DateTime(day.year, day.month, day.day, hour, minute);
   }
 
   @override
@@ -88,15 +160,26 @@ class _OrderScreenState extends State<OrderScreen> {
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
         children: [
           const SectionHeader('Product'),
-          for (final p in kProducts)
-            ChoiceTile(
-              title: p.name,
-              subtitle: p.description,
-              trailing: peso(p.price),
-              icon: p.icon,
-              selected: p == _product,
-              onTap: () => setState(() => _product = p),
-            ),
+          for (var i = 0; i < kProducts.length; i++)
+            if (StationSettingsService.instance.settings.products[i].available)
+              ChoiceTile(
+                title: kProducts[i].name,
+                subtitle: kProducts[i].description,
+                trailing: peso(
+                  StationSettingsService.instance.settings.products[i].price,
+                ),
+                icon: kProducts[i].icon,
+                selected: _product.id == kProducts[i].id,
+                onTap: () => setState(
+                  () => _product = kProducts[i].copyWith(
+                    price: StationSettingsService
+                        .instance
+                        .settings
+                        .products[i]
+                        .price,
+                  ),
+                ),
+              ),
           AppCard(
             child: Row(
               children: [
@@ -121,11 +204,43 @@ class _OrderScreenState extends State<OrderScreen> {
             ),
           ),
           const SectionHeader('Delivery'),
+          Builder(
+            builder: (context) {
+              final uid = FirebaseAuth.instance.currentUser?.uid;
+              if (uid == null) return const SizedBox.shrink();
+              return StreamBuilder<List<SavedAddress>>(
+                stream: AddressService.instance.streamAddresses(uid),
+                builder: (context, snapshot) {
+                  final addresses = snapshot.data ?? const <SavedAddress>[];
+                  if (addresses.isEmpty) return const SizedBox.shrink();
+                  return Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final address in addresses)
+                        ChoiceChip(
+                          label: Text(address.label),
+                          selected: _address.text == address.address,
+                          onSelected: (_) =>
+                              setState(() => _address.text = address.address),
+                        ),
+                    ],
+                  );
+                },
+              );
+            },
+          ),
           CustomTextField(
             label: 'Delivery address',
             controller: _address,
             prefixIcon: Icons.place_outlined,
             textInputAction: TextInputAction.done,
+          ),
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            value: _saveAddress,
+            onChanged: (value) => setState(() => _saveAddress = value ?? false),
+            title: const Text('Save this address'),
           ),
           const SizedBox(height: 16),
           Text(
@@ -139,11 +254,19 @@ class _OrderScreenState extends State<OrderScreen> {
             onChanged: (i) => setState(() => _day = i),
           ),
           const SizedBox(height: 8),
-          FilterBar(
-            options: _slots,
-            selected: _slot,
-            onChanged: (i) => setState(() => _slot = i),
-          ),
+          if (_slots.isEmpty)
+            AppCard(
+              child: Text(
+                'The station is closed all day on this date.',
+                style: context.tBody,
+              ),
+            )
+          else
+            FilterBar(
+              options: _slots,
+              selected: _slot,
+              onChanged: (i) => setState(() => _slot = i),
+            ),
           const SectionHeader('Payment method'),
           ChoiceTile(
             title: 'Cash on delivery',

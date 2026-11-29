@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/constants/app_constants.dart';
+import '../core/theme/app_colors.dart';
 
 class CustomTextField extends StatefulWidget {
   const CustomTextField({
@@ -14,6 +15,7 @@ class CustomTextField extends StatefulWidget {
     this.textInputAction,
     this.validator,
     this.onFieldSubmitted,
+    this.maxLength,
     this.readOnly = false,
     this.suffixIcon,
     this.textColor,
@@ -31,6 +33,7 @@ class CustomTextField extends StatefulWidget {
   final TextInputAction? textInputAction;
   final String? Function(String?)? validator;
   final ValueChanged<String>? onFieldSubmitted;
+  final int? maxLength;
   final bool readOnly;
   final Widget? suffixIcon;
   final Color? textColor;
@@ -52,7 +55,13 @@ class _CustomTextFieldState extends State<CustomTextField> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(widget.label, style: textTheme.labelLarge?.copyWith(fontSize: 13, color: widget.labelColor)),
+        Text(
+          widget.label,
+          style: (textTheme.labelLarge ?? const TextStyle()).copyWith(
+            fontSize: 13,
+            color: widget.labelColor ?? AppColors.textPrimary,
+          ),
+        ),
         const SizedBox(height: AppSpacing.sm),
         TextFormField(
           controller: widget.controller,
@@ -61,20 +70,36 @@ class _CustomTextFieldState extends State<CustomTextField> {
           textInputAction: widget.textInputAction,
           validator: widget.validator,
           onFieldSubmitted: widget.onFieldSubmitted,
+          maxLength: widget.maxLength,
           readOnly: widget.readOnly,
-          style: textTheme.bodyLarge?.copyWith(
-            color: widget.textColor ?? textTheme.titleMedium?.color,
+          style: (textTheme.bodyLarge ?? const TextStyle()).copyWith(
+            color:
+                widget.textColor ??
+                (widget.readOnly
+                    ? AppColors.textSecondary
+                    : AppColors.textPrimary),
           ),
           decoration: InputDecoration(
             hintText: widget.hint,
-            hintStyle: Theme.of(context)
-            .inputDecorationTheme
-            .hintStyle
-            ?.copyWith(color: widget.hintColor),
+            filled: true,
+            fillColor: widget.readOnly
+                ? AppColors.background
+                : AppColors.surface,
+            hintStyle:
+                (Theme.of(context).inputDecorationTheme.hintStyle ??
+                        const TextStyle())
+                    .copyWith(
+                      color: widget.hintColor ?? AppColors.textSecondary,
+                    ),
             prefixIcon: widget.prefixIcon == null
                 ? null
-                : Icon(widget.prefixIcon, size: 20, color: widget.iconColor),
-            suffixIcon: widget.suffixIcon ??
+                : Icon(
+                    widget.prefixIcon,
+                    size: 20,
+                    color: widget.iconColor ?? AppColors.textSecondary,
+                  ),
+            suffixIcon:
+                widget.suffixIcon ??
                 (widget.isPassword
                     ? IconButton(
                         tooltip: _obscure ? 'Show password' : 'Hide password',
@@ -83,9 +108,9 @@ class _CustomTextFieldState extends State<CustomTextField> {
                               ? Icons.visibility_outlined
                               : Icons.visibility_off_outlined,
                           size: 20,
+                          color: widget.iconColor ?? AppColors.textSecondary,
                         ),
-                        onPressed: () =>
-                            setState(() => _obscure = !_obscure),
+                        onPressed: () => setState(() => _obscure = !_obscure),
                       )
                     : null),
           ),

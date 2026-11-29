@@ -43,6 +43,10 @@ class OrderCard extends StatelessWidget {
             '${order.id} · ${order.itemLabel} · ${order.payment.shortLabel}',
             style: context.tBody,
           ),
+          if (order.rider != null) ...[
+            const SizedBox(height: 4),
+            Text('Rider: ${order.rider}', style: context.tBody),
+          ],
           const SizedBox(height: 6),
           Row(
             children: [
