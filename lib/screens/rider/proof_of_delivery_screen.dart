@@ -247,6 +247,7 @@ class _ProofOfDeliveryScreenState extends State<ProofOfDeliveryScreen> {
             controller: _receivedBy,
             prefixIcon: Icons.person_outline_rounded,
             textInputAction: TextInputAction.next,
+            readOnly: true,
           ),
           const SectionHeader('3. Payment and gallons'),
           AppCard(

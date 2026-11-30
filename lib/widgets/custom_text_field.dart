@@ -22,6 +22,7 @@ class CustomTextField extends StatefulWidget {
     this.labelColor,
     this.hintColor,
     this.iconColor,
+  
   });
 
   final String label;
@@ -40,6 +41,7 @@ class CustomTextField extends StatefulWidget {
   final Color? labelColor;
   final Color? hintColor;
   final Color? iconColor;
+
 
   @override
   State<CustomTextField> createState() => _CustomTextFieldState();
