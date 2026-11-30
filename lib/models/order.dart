@@ -43,7 +43,7 @@ extension OrderStatusX on OrderStatus {
   static OrderStatus fromJson(String? value) => switch (value) {
     'accepted' => OrderStatus.accepted,
     'preparing' => OrderStatus.preparing,
-    'out_for_delivery' => OrderStatus.outForDelivery,
+    'out_for_delivery' || 'outForDelivery' => OrderStatus.outForDelivery,
     'delivered' => OrderStatus.delivered,
     'cancelled' => OrderStatus.cancelled,
     _ => OrderStatus.pending,
@@ -62,8 +62,7 @@ class DeliveryProof {
     this.hasPhoto = false,
   });
 
-  /// Local file path (pre-upload) or network URL (post-upload). Null for
-  /// old seeded orders that never had a photo.
+  /// Local file path before upload. Remote photos are loaded by order ID.
   final String? photoPath;
   final bool hasPhoto;
   final String receivedBy;
@@ -82,7 +81,16 @@ class DeliveryProof {
     'note': note,
   };
 
-  factory DeliveryProof.fromJson(Map<String, dynamic> json) => DeliveryProof(
+  Map<String, dynamic> toMap() => {
+    'receivedBy': receivedBy,
+    'deliveredAt': deliveredAt,
+    'cashCollected': cashCollected,
+    'gallonsReturned': gallonsReturned,
+    'note': note,
+    'hasPhoto': hasPhoto || (photoPath != null && photoPath!.trim().isNotEmpty),
+  };
+
+  factory DeliveryProof.fromMap(Map<String, dynamic> json) => DeliveryProof(
     photoPath: json['photoPath'] as String?,
     hasPhoto:
         (json['hasPhoto'] as bool?) ??
@@ -90,12 +98,15 @@ class DeliveryProof {
         false,
     receivedBy: (json['receivedBy'] as String?) ?? '',
     deliveredAt: json['deliveredAt'] != null
-        ? DateTime.parse(json['deliveredAt'] as String)
+        ? _dateTimeFromValue(json['deliveredAt']) ?? DateTime.now()
         : DateTime.now(),
     cashCollected: (json['cashCollected'] as bool?) ?? false,
     gallonsReturned: (json['gallonsReturned'] as num?)?.toInt() ?? 0,
     note: (json['note'] as String?) ?? '',
   );
+
+  factory DeliveryProof.fromJson(Map<String, dynamic> json) =>
+      DeliveryProof.fromMap(json);
 }
 
 class Order {
@@ -129,18 +140,18 @@ class Order {
            deliveryFee ?? (quantity >= kFreeDeliveryGallons ? 0 : kDeliveryFee);
 
   final String id;
-  final String customerName;
-  final String phone;
-  final String address;
-  final Product product;
-  final int quantity;
-  final int deliveryFee;
-  final int unitPrice;
-  final PaymentMethod payment;
-  final String schedule;
-  final DateTime createdAt;
-  final DateTime? scheduledStart;
-  final String notes;
+  String customerName;
+  String phone;
+  String address;
+  Product product;
+  int quantity;
+  int deliveryFee;
+  int unitPrice;
+  PaymentMethod payment;
+  String schedule;
+  DateTime createdAt;
+  DateTime? scheduledStart;
+  String notes;
 
   /// Firebase Auth UID of the customer — used for Firestore security rules.
   String? customerId;
@@ -218,10 +229,42 @@ class Order {
     ),
   };
 
-  factory Order.fromJson(Map<String, dynamic> json) {
-    final product = Product.fromJson(
-      (json['product'] as Map<String, dynamic>?) ?? {},
-    );
+  Map<String, dynamic> toMap() => {
+    'id': id,
+    'customerUid': customerId,
+    'customerName': customerName,
+    'phone': phone,
+    'address': address,
+    'productIndex': kProducts.indexWhere((item) => item.id == product.id),
+    'quantity': quantity,
+    'unitPrice': unitPrice,
+    'deliveryFee': deliveryFee,
+    'payment': payment.toJson(),
+    'schedule': schedule,
+    if (scheduledStart != null) 'scheduledStart': scheduledStart,
+    'createdAt': createdAt,
+    'status': status.name,
+    'riderUid': riderId,
+    'rider': rider,
+    'notes': notes,
+    'timeline': timeline.map(
+      (key, value) => MapEntry(key.name, value),
+    ),
+    if (proof != null) 'proof': proof!.toMap(),
+    if (lat != null) 'lat': lat,
+    if (lng != null) 'lng': lng,
+  };
+
+  factory Order.fromJson(Map<String, dynamic> json) => Order.fromMap(json);
+
+  factory Order.fromMap(Map<String, dynamic> json) {
+    final oldProduct = json['product'] as Map<String, dynamic>?;
+    final productIndex = (json['productIndex'] as num?)?.toInt();
+    final product = productIndex != null &&
+            productIndex >= 0 &&
+            productIndex < kProducts.length
+        ? kProducts[productIndex]
+        : Product.fromJson(oldProduct ?? const {});
     final quantity = (json['quantity'] as num?)?.toInt() ?? 1;
     final order = Order(
       id: (json['id'] as String?) ?? '',
@@ -232,10 +275,8 @@ class Order {
       quantity: quantity,
       payment: PaymentMethodX.fromJson(json['payment'] as String?),
       schedule: (json['schedule'] as String?) ?? '',
-      createdAt: json['createdAt'] != null
-          ? DateTime.parse(json['createdAt'] as String)
-          : DateTime.now(),
-      scheduledStart: _dateTimeFromJson(json['scheduledStart']),
+      createdAt: _dateTimeFromValue(json['createdAt']) ?? DateTime.now(),
+      scheduledStart: _dateTimeFromValue(json['scheduledStart']),
       status: OrderStatusX.fromJson(json['status'] as String?),
       rider: json['rider'] as String?,
       riderId: (json['riderId'] as String?) ?? (json['riderUid'] as String?),
@@ -243,29 +284,56 @@ class Order {
           (json['customerId'] as String?) ?? (json['customerUid'] as String?),
       notes: (json['notes'] as String?) ?? '',
       proof: json['proof'] != null
-          ? DeliveryProof.fromJson(json['proof'] as Map<String, dynamic>)
+          ? DeliveryProof.fromMap(json['proof'] as Map<String, dynamic>)
           : null,
       lat: (json['lat'] as num?)?.toDouble(),
       lng: (json['lng'] as num?)?.toDouble(),
-      unitPrice: (json['unitPrice'] as num?)?.toInt(),
+      unitPrice: (json['unitPrice'] as num?)?.toInt() ?? product.price,
       deliveryFee: (json['deliveryFee'] as num?)?.toInt(),
     );
 
-    // Restore timeline
     final timelineMap = json['timeline'] as Map<String, dynamic>?;
     if (timelineMap != null) {
       for (final entry in timelineMap.entries) {
         final status = OrderStatusX.fromJson(entry.key);
-        final time = DateTime.parse(entry.value as String);
-        order.timeline[status] = time;
+        final time = _dateTimeFromValue(entry.value);
+        if (time != null) order.timeline[status] = time;
       }
     }
 
     return order;
   }
+
+  void updateFrom(Order other) {
+    if (id != other.id) {
+      throw ArgumentError.value(other.id, 'other.id', 'Order IDs must match.');
+    }
+    customerName = other.customerName;
+    phone = other.phone;
+    address = other.address;
+    product = other.product;
+    quantity = other.quantity;
+    deliveryFee = other.deliveryFee;
+    unitPrice = other.unitPrice;
+    payment = other.payment;
+    schedule = other.schedule;
+    createdAt = other.createdAt;
+    scheduledStart = other.scheduledStart;
+    notes = other.notes;
+    customerId = other.customerId;
+    riderId = other.riderId;
+    status = other.status;
+    rider = other.rider;
+    proof = other.proof;
+    lat = other.lat;
+    lng = other.lng;
+    timeline
+      ..clear()
+      ..addAll(other.timeline);
+  }
 }
 
-DateTime? _dateTimeFromJson(dynamic value) {
+DateTime? _dateTimeFromValue(dynamic value) {
   if (value is DateTime) return value;
   if (value is String) return DateTime.tryParse(value);
   return null;

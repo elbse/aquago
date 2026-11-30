@@ -10,13 +10,15 @@ import '../../screens/shared/profile_completion_screen.dart';
 import '../../services/station_settings_service.dart';
 import '../../services/user_settings_service.dart';
 
-void openProfileSession(
+Future<void> openProfileSession(
   BuildContext context,
   UserProfile profile, {
   bool clearStack = false,
-}) {
-  AppStore.instance.setCurrentUserProfile(profile);
-  UserSettingsService.instance.start(profile.uid);
+}) async {
+  await AppStore.instance.start(profile);
+  if (!context.mounted) return;
+  await UserSettingsService.instance.start(profile.uid);
+  if (!context.mounted) return;
   StationSettingsService.instance.start();
 
   final Widget destination;

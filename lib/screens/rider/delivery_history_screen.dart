@@ -8,6 +8,7 @@ import '../../widgets/app_card.dart';
 import '../../widgets/initials_avatar.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/status_chip.dart';
+import '../../widgets/store_stream_state.dart';
 import '../shared/order_detail_screen.dart';
 
 class DeliveryHistoryScreen extends StatelessWidget {
@@ -21,7 +22,12 @@ class DeliveryHistoryScreen extends StatelessWidget {
       listenable: store,
       builder: (context, _) {
         final orders = store.riderHistory;
-        return ListView(
+        return StoreStreamState(
+          ready: store.ordersReady,
+          error: store.ordersError,
+          onRetry: store.retryOrders,
+          errorLabel: 'Could not load delivery history.',
+          child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
           children: [
             const PageTitle('Delivery history'),
@@ -83,6 +89,7 @@ class DeliveryHistoryScreen extends StatelessWidget {
                 ),
               ),
           ],
+          ),
         );
       },
     );

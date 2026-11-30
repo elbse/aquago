@@ -20,12 +20,14 @@ service cloud.firestore {
       return signedIn() && role() == 'rider';
     }
 
-    function onlyStatusTimelineProofAndLocationChanged() {
+    function onlyRiderDeliveryFieldsChanged() {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly([
         'status',
         'timeline',
         'proof',
-        'riderLocation'
+        'riderLocation',
+        'riderLatitude',
+        'riderLongitude'
       ]);
     }
 
@@ -108,37 +110,61 @@ service cloud.firestore {
     match /orders/{orderId} {
       allow read: if signedIn();
 
+      // Customers may create their own pending orders using a price snapshot.
+      allow create: if isOwner()
+          || (
+            signedIn()
+            && role() == 'customer'
+            && request.resource.data.customerUid == request.auth.uid
+            && request.resource.data.status == 'pending'
+            && request.resource.data.id == orderId
+            && request.resource.data.quantity is number
+            && request.resource.data.quantity > 0
+            && request.resource.data.unitPrice is number
+            && request.resource.data.deliveryFee is number
+            && request.resource.data.keys().hasAll([
+              'customerUid',
+              'customerName',
+              'phone',
+              'address',
+              'productIndex',
+              'quantity',
+              'unitPrice',
+              'deliveryFee',
+              'payment',
+              'schedule',
+              'createdAt',
+              'status',
+              'timeline'
+            ])
+          );
+
       // Customers may cancel only their own pending order.
       allow update: if signedIn()
           && role() == 'customer'
-          && resource.data.customerId == request.auth.uid
+          && resource.data.customerUid == request.auth.uid
           && resource.data.status == 'pending'
           && request.resource.data.status == 'cancelled'
           && request.resource.data.diff(resource.data).affectedKeys()
               .hasOnly(['status', 'timeline']);
 
-      // Assigned riders may only perform preparing -> out_for_delivery or
-      // out_for_delivery -> delivered. Delivery proof is also required.
+      // Assigned riders may only start or complete their own deliveries.
       allow update: if isRider()
-          && (
-            resource.data.riderId == request.auth.uid
-            || resource.data.riderUid == request.auth.uid
-          )
+          && resource.data.riderUid == request.auth.uid
           && (
             (
               resource.data.status == 'preparing'
-              && request.resource.data.status == 'out_for_delivery'
+              && request.resource.data.status == 'outForDelivery'
             )
             || (
-              resource.data.status == 'out_for_delivery'
+              resource.data.status == 'outForDelivery'
               && request.resource.data.status == 'delivered'
               && validProofForCurrentPayment()
             )
           )
-          && onlyStatusTimelineProofAndLocationChanged();
+          && onlyRiderDeliveryFieldsChanged();
 
-      // Owners may accept/reject, prepare/cancel, and assign or reassign a
-      // rider only in accepted/preparing states.
+      // Owners control order lifecycle transitions.
       allow update: if isOwner()
           && (
             (
@@ -157,36 +183,202 @@ service cloud.firestore {
             )
             || (
               resource.data.status == 'preparing'
-              && (
-                request.resource.data.status == 'cancelled'
-              )
+              && request.resource.data.status == 'cancelled'
             )
           )
           && request.resource.data.diff(resource.data).affectedKeys()
               .hasOnly(['status', 'timeline']);
 
+      // Owners may cancel a pending order or assign a rider in an eligible
+      // state. Assignment does not alter status or customer/price data.
       allow update: if isOwner()
           && (resource.data.status == 'accepted'
               || resource.data.status == 'preparing')
           && request.resource.data.status == resource.data.status
           && (
             (
-              request.resource.data.riderId is string
-              && get(/databases/$(database)/documents/users/$(request.resource.data.riderId)).data.role == 'rider'
-              && get(/databases/$(database)/documents/users/$(request.resource.data.riderId)).data.get('active', true) == true
-            )
-            || (
               request.resource.data.riderUid is string
               && get(/databases/$(database)/documents/users/$(request.resource.data.riderUid)).data.role == 'rider'
               && get(/databases/$(database)/documents/users/$(request.resource.data.riderUid)).data.get('active', true) == true
             )
           )
           && request.resource.data.diff(resource.data).affectedKeys()
-              .hasOnly(['riderId', 'riderUid', 'rider']);
-
-      allow create: if isOwner();
+              .hasOnly(['riderUid', 'rider']);
     }
 
-    // Other collections are left without rules in this proposed file.
+    match /proofs/{orderId} {
+      function orderBefore() {
+        return get(/databases/$(database)/documents/orders/$(orderId)).data;
+      }
+
+      function orderAfter() {
+        return getAfter(/databases/$(database)/documents/orders/$(orderId)).data;
+      }
+
+      allow read: if signedIn()
+          && (
+            isOwner()
+            || orderBefore().customerUid == request.auth.uid
+            || orderBefore().riderUid == request.auth.uid
+          );
+
+      // Proof photos are stored separately from order documents. A rider can
+      // write only the proof for an order they are delivering.
+      allow create: if isRider()
+          && orderBefore().status == 'outForDelivery'
+          && orderAfter().status == 'delivered'
+          && orderAfter().riderUid == request.auth.uid
+          && request.resource.data.orderId == orderId
+          && request.resource.data.data is string
+          && request.resource.data.data.size() < 1000000;
+
+      allow update, delete: if false;
+    }
+
+    match /counters/{counterId} {
+      allow read: if signedIn()
+          && counterId == 'orders'
+          && role() == 'customer';
+      allow create: if signedIn()
+          && counterId == 'orders'
+          && role() == 'customer'
+          && request.resource.data.next == 2;
+      allow update: if signedIn()
+          && counterId == 'orders'
+          && role() == 'customer'
+          && request.resource.data.next is number
+          && request.resource.data.next == resource.data.next + 1
+          && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['next']);
+      allow delete: if false;
+    }
+
+    match /customers/{customerUid} {
+      function deliveredOrderAfter() {
+        let orderId = request.resource.data.lastDeliveredOrderId;
+        return getAfter(
+          /databases/$(database)/documents/orders/$(orderId)
+        ).data;
+      }
+
+      function validRiderDeliveryUpdate() {
+        let order = deliveredOrderAfter();
+        let currentGallons = resource.data == null
+            ? 0
+            : resource.data.get('gallons', 0);
+        let currentOrders = resource.data == null
+            ? 0
+            : resource.data.get('orders', 0);
+        return isRider()
+            && order.customerUid == customerUid
+            && order.riderUid == request.auth.uid
+            && order.status == 'delivered'
+            && request.resource.data.orders == currentOrders + 1
+            && request.resource.data.gallons
+                == currentGallons - order.proof.gallonsReturned
+            && request.resource.data.diff(resource.data).affectedKeys()
+                .hasOnly(['orders', 'gallons', 'lastDeliveredOrderId']);
+      }
+
+      function validRiderDeliveryCreate() {
+        let orderId = request.resource.data.lastDeliveredOrderId;
+        let order = getAfter(
+          /databases/$(database)/documents/orders/$(orderId)
+        ).data;
+        return isRider()
+            && order.customerUid == customerUid
+            && order.riderUid == request.auth.uid
+            && order.status == 'delivered'
+            && request.resource.data.orders == 1
+            && request.resource.data.gallons
+                == 0 - order.proof.gallonsReturned
+            && request.resource.data.keys().hasOnly([
+              'orders',
+              'gallons',
+              'lastDeliveredOrderId'
+            ]);
+      }
+
+      allow read: if signedIn()
+          && (isOwner() || request.auth.uid == customerUid);
+      allow create: if signedIn()
+          && (
+            isOwner()
+            || (
+              request.auth.uid == customerUid
+              && role() == 'customer'
+            )
+          )
+          || validRiderDeliveryCreate();
+      allow update: if isOwner()
+          || (
+            signedIn()
+            && request.auth.uid == customerUid
+            && request.resource.data.diff(resource.data).affectedKeys()
+                .hasOnly(['name', 'phone', 'address'])
+          )
+          || (
+            validRiderDeliveryUpdate()
+          );
+    }
+
+    match /stats/{statId} {
+      function deliveredOrderAfter() {
+        let orderId = request.resource.data.lastDeliveredOrderId;
+        return getAfter(
+          /databases/$(database)/documents/orders/$(orderId)
+        ).data;
+      }
+
+      function validRiderDeliveryUpdate() {
+        let order = deliveredOrderAfter();
+        let currentWithCustomers = resource.data == null
+            ? 0
+            : resource.data.get('withCustomers', 0);
+        let currentReturnedToday = resource.data == null
+            ? 0
+            : resource.data.get('returnedToday', 0);
+        return isRider()
+            && statId == 'station'
+            && order.riderUid == request.auth.uid
+            && order.status == 'delivered'
+            && request.resource.data.withCustomers
+                == currentWithCustomers - order.proof.gallonsReturned
+            && request.resource.data.returnedToday
+                == currentReturnedToday + order.proof.gallonsReturned
+            && request.resource.data.diff(resource.data).affectedKeys()
+                .hasOnly([
+                  'withCustomers',
+                  'returnedToday',
+                  'lastDeliveredOrderId'
+                ]);
+      }
+
+      function validRiderDeliveryCreate() {
+        let orderId = request.resource.data.lastDeliveredOrderId;
+        let order = getAfter(
+          /databases/$(database)/documents/orders/$(orderId)
+        ).data;
+        return isRider()
+            && statId == 'station'
+            && order.riderUid == request.auth.uid
+            && order.status == 'delivered'
+            && request.resource.data.withCustomers
+                == 0 - order.proof.gallonsReturned
+            && request.resource.data.returnedToday
+                == order.proof.gallonsReturned
+            && request.resource.data.keys().hasOnly([
+              'withCustomers',
+              'returnedToday',
+              'lastDeliveredOrderId'
+            ]);
+      }
+
+      allow read: if signedIn() && isOwner();
+      allow create: if isOwner() || validRiderDeliveryCreate();
+      allow update: if isOwner()
+          || validRiderDeliveryUpdate();
+      allow delete: if false;
+    }
   }
 }

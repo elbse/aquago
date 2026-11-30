@@ -8,6 +8,7 @@ import '../../models/customer.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/initials_avatar.dart';
 import '../../widgets/section_header.dart';
+import '../../widgets/store_stream_state.dart';
 import 'customer_detail_screen.dart';
 
 class CustomerManagementScreen extends StatefulWidget {
@@ -37,7 +38,12 @@ class _CustomerManagementScreenState extends State<CustomerManagementScreen> {
             )
             .toList();
 
-        return ListView(
+        return StoreStreamState(
+          ready: store.customersReady,
+          error: store.customersError,
+          onRetry: store.retryOrders,
+          errorLabel: 'Could not load customers.',
+          child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
           children: [
             const PageTitle('Customers'),
@@ -53,6 +59,7 @@ class _CustomerManagementScreenState extends State<CustomerManagementScreen> {
               AppCard(child: Text('No customers found.', style: context.tBody)),
             for (final customer in customers) _CustomerCard(customer: customer),
           ],
+          ),
         );
       },
     );

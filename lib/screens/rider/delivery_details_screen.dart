@@ -14,14 +14,22 @@ import '../../widgets/initials_avatar.dart';
 import '../../widgets/status_chip.dart';
 import 'proof_of_delivery_screen.dart';
 
-class DeliveryDetailsScreen extends StatelessWidget {
+class DeliveryDetailsScreen extends StatefulWidget {
   const DeliveryDetailsScreen({super.key, required this.order});
 
   final Order order;
 
   @override
+  State<DeliveryDetailsScreen> createState() => _DeliveryDetailsScreenState();
+}
+
+class _DeliveryDetailsScreenState extends State<DeliveryDetailsScreen> {
+  bool _working = false;
+
+  @override
   Widget build(BuildContext context) {
     final store = AppStore.instance;
+    final order = widget.order;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Delivery details')),
@@ -120,17 +128,8 @@ class DeliveryDetailsScreen extends StatelessWidget {
                   label: 'Mark as out for delivery',
                   isOutlined: true,
                   icon: Icons.two_wheeler_rounded,
-                  onPressed: () {
-                    try {
-                      store.setStatus(order, OrderStatus.outForDelivery);
-                      showToast(
-                        context,
-                        'Customer notified: your order is on the way.',
-                      );
-                    } on LifecycleException catch (error) {
-                      showToast(context, error.message);
-                    }
-                  },
+                  isLoading: _working,
+                  onPressed: () => _startDelivery(store, order),
                 ),
               if (canCompleteDelivery) ...[
                 const SizedBox(height: 12),
@@ -155,5 +154,22 @@ class DeliveryDetailsScreen extends StatelessWidget {
         },
       ),
     );
+  }
+
+  Future<void> _startDelivery(AppStore store, Order order) async {
+    if (_working) return;
+    setState(() => _working = true);
+    try {
+      await store.setStatus(order, OrderStatus.outForDelivery);
+      if (mounted) {
+        showToast(context, 'Customer notified: your order is on the way.');
+      }
+    } on LifecycleException catch (error) {
+      if (mounted) showToast(context, error.message);
+    } catch (error) {
+      if (mounted) showToast(context, error.toString());
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
   }
 }

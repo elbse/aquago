@@ -11,6 +11,7 @@ import '../../widgets/initials_avatar.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/stat_card.dart';
 import '../../widgets/status_chip.dart';
+import '../../widgets/store_stream_state.dart';
 import '../shared/order_detail_screen.dart';
 
 class CustomerDetailScreen extends StatelessWidget {
@@ -29,11 +30,20 @@ class CustomerDetailScreen extends StatelessWidget {
         builder: (context, _) {
           final orders =
               store.orders
-                  .where((o) => o.customerName == customer.name)
+                  .where(
+                    (o) =>
+                        customer.id.isNotEmpty &&
+                        o.customerId == customer.id,
+                  )
                   .toList()
                 ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
-          return ListView(
+          return StoreStreamState(
+            ready: store.ordersReady,
+            error: store.ordersError,
+            onRetry: store.retryOrders,
+            errorLabel: 'Could not load this customer’s orders.',
+            child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
             children: [
               Center(
@@ -99,6 +109,7 @@ class CustomerDetailScreen extends StatelessWidget {
                   ),
                 ),
             ],
+            ),
           );
         },
       ),

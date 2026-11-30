@@ -11,6 +11,7 @@ import '../../widgets/section_header.dart';
 import '../../widgets/stat_card.dart';
 import 'delivery_details_screen.dart';
 import '../../services/user_settings_service.dart';
+import '../../widgets/store_stream_state.dart';
 
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -50,7 +51,12 @@ class RiderHomeScreen extends StatelessWidget {
               order.status == OrderStatus.outForDelivery,
         );
 
-        return ListView(
+        return StoreStreamState(
+          ready: store.ordersReady,
+          error: store.ordersError,
+          onRetry: store.retryOrders,
+          errorLabel: 'Could not load assigned deliveries.',
+          child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
           children: [
             Row(
@@ -214,6 +220,7 @@ class RiderHomeScreen extends StatelessWidget {
                 ),
             ],
           ],
+          ),
         );
       },
     );

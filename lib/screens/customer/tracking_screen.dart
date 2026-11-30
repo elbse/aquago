@@ -13,6 +13,7 @@ import '../../widgets/order_timeline.dart';
 import '../../widgets/proof_photo.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/status_chip.dart';
+import '../../widgets/store_stream_state.dart';
 
 class TrackingScreen extends StatelessWidget {
   const TrackingScreen({super.key});
@@ -25,7 +26,12 @@ class TrackingScreen extends StatelessWidget {
       listenable: store,
       builder: (context, _) {
         final order = store.currentOrder;
-        return ListView(
+        return StoreStreamState(
+          ready: store.ordersReady,
+          error: store.ordersError,
+          onRetry: store.retryOrders,
+          errorLabel: 'Could not load your orders.',
+          child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
           children: [
             const PageTitle('Track order'),
@@ -124,6 +130,7 @@ class TrackingScreen extends StatelessWidget {
                       const SizedBox(height: 10),
                       ProofPhoto(
                         proof: order.proof,
+                        orderId: order.id,
                         stamp:
                             '${dayTimeLabel(order.proof!.deliveredAt)} · ${order.address}',
                       ),
@@ -139,6 +146,7 @@ class TrackingScreen extends StatelessWidget {
               CustomerCancelOrderButton(order: order),
             ],
           ],
+          ),
         );
       },
     );

@@ -6,6 +6,7 @@ import '../../models/order.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/filter_bar.dart';
 import '../../widgets/order_card.dart';
+import '../../widgets/store_stream_state.dart';
 import '../shared/order_detail_screen.dart';
 
 class OrderManagementScreen extends StatefulWidget {
@@ -67,7 +68,12 @@ class _OrderManagementScreenState extends State<OrderManagementScreen> {
           final orders = store.orders.where(_matches).toList()
             ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
-          return ListView(
+          return StoreStreamState(
+            ready: store.ordersReady,
+            error: store.ordersError,
+            onRetry: store.retryOrders,
+            errorLabel: 'Could not load orders.',
+            child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
             children: [
               FilterBar(
@@ -86,6 +92,7 @@ class _OrderManagementScreenState extends State<OrderManagementScreen> {
                   onTap: () => openOrderDetail(context, order, ownerMode: true),
                 ),
             ],
+            ),
           );
         },
       ),

@@ -54,7 +54,7 @@ class _ProfileCompletionScreenState extends State<ProfileCompletionScreen> {
         address: address,
       );
       final profile = widget.profile.copyWith(phone: phone, address: address);
-      AppStore.instance.setCurrentUserProfile(profile);
+      await AppStore.instance.start(profile);
 
       if (!mounted) return;
       Navigator.of(context).pushAndRemoveUntil(

@@ -13,6 +13,7 @@ import '../../widgets/app_card.dart';
 import '../../widgets/initials_avatar.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/status_chip.dart';
+import '../../widgets/store_stream_state.dart';
 import '../../widgets/order_actions.dart';
 import 'order_management_screen.dart';
 import 'staff_management_screen.dart';
@@ -69,7 +70,12 @@ class _DispatchBoardScreenState extends State<DispatchBoardScreen> {
                   .where((order) => order.status == OrderStatus.pending)
                   .length;
 
-              return ListView(
+              return StoreStreamState(
+                ready: store.ordersReady,
+                error: store.ordersError,
+                onRetry: store.retryOrders,
+                errorLabel: 'Could not load dispatch orders.',
+                child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
                 children: [
                   _DemandBanner(
@@ -159,6 +165,7 @@ class _DispatchBoardScreenState extends State<DispatchBoardScreen> {
                     ),
                   ),
                 ],
+                ),
               );
             },
           );

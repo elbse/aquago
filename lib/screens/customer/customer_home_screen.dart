@@ -14,6 +14,7 @@ import '../../widgets/status_chip.dart';
 import 'order_screen.dart';
 import '../../services/station_settings_service.dart';
 import '../../services/user_settings_service.dart';
+import '../../widgets/store_stream_state.dart';
 
 class CustomerHomeScreen extends StatelessWidget {
   const CustomerHomeScreen({super.key});
@@ -57,7 +58,12 @@ class CustomerHomeScreen extends StatelessWidget {
             .take(2)
             .toList();
 
-        return ListView(
+        return StoreStreamState(
+          ready: store.ordersReady,
+          error: store.ordersError,
+          onRetry: store.retryOrders,
+          errorLabel: 'Could not load your orders.',
+          child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
           children: [
             Row(
@@ -303,6 +309,7 @@ class CustomerHomeScreen extends StatelessWidget {
                 ),
             ],
           ],
+          ),
         );
       },
     );

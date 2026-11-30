@@ -11,6 +11,7 @@ import '../../widgets/order_card.dart';
 import '../../widgets/role_shell.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/stat_card.dart';
+import '../../widgets/store_stream_state.dart';
 import '../shared/order_detail_screen.dart';
 import 'dispatch_board_screen.dart';
 import 'delivery_management_screen.dart';
@@ -42,8 +43,26 @@ class OwnerDashboardScreen extends StatelessWidget {
           for (var i = 6; i >= 0; i--)
             weekdays[now.subtract(Duration(days: i)).weekday - 1],
         ];
+        final salesByDay = List<int>.generate(7, (index) {
+          final day = DateTime(now.year, now.month, now.day)
+              .subtract(Duration(days: 6 - index));
+          return store.orders
+              .where((order) {
+                final deliveredAt = order.proof?.deliveredAt ?? order.createdAt;
+                return order.status == OrderStatus.delivered &&
+                    deliveredAt.year == day.year &&
+                    deliveredAt.month == day.month &&
+                    deliveredAt.day == day.day;
+              })
+              .fold<int>(0, (total, order) => total + order.total);
+        });
 
-        return ListView(
+        return StoreStreamState(
+          ready: store.ordersReady,
+          error: store.ordersError,
+          onRetry: store.retryOrders,
+          errorLabel: 'Could not load dashboard orders.',
+          child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
           children: [
             Row(
@@ -134,7 +153,7 @@ class OwnerDashboardScreen extends StatelessWidget {
             const SectionHeader('Sales overview', action: 'Last 7 days'),
             AppCard(
               child: SimpleBarChart(
-                values: [5200, 6100, 5400, 7300, 6600, 7900, store.salesToday],
+                values: salesByDay,
                 labels: labels,
                 highlightIndex: 6,
               ),
@@ -150,7 +169,12 @@ class OwnerDashboardScreen extends StatelessWidget {
                 showActions: false,
                 onTap: () => openOrderDetail(context, order, ownerMode: true),
               ),
+            if (recent.isEmpty)
+              AppCard(
+                child: Text('No orders yet.', style: context.tBody),
+              ),
           ],
+          ),
         );
       },
     );

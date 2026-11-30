@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -32,9 +34,11 @@ class _ProofOfDeliveryScreenState extends State<ProofOfDeliveryScreen> {
   );
   final _note = TextEditingController();
   String? _photoPath;
+  Uint8List? _photoBytes;
   bool _cashCollected = false;
   late int _gallonsReturned = widget.order.quantity;
   bool _showError = false;
+  bool _saving = false;
 
   Order get order => widget.order;
   bool get _isCash => order.payment == PaymentMethod.cash;
@@ -60,12 +64,22 @@ class _ProofOfDeliveryScreenState extends State<ProofOfDeliveryScreen> {
     try {
       final file = await _picker.pickImage(
         source: ImageSource.camera,
-        imageQuality: 70,
-        maxWidth: 1600,
+        imageQuality: 60,
+        maxWidth: 1280,
       );
-      if (file != null && mounted) {
+      if (file != null) {
+        final bytes = await file.readAsBytes();
+        if (!mounted) return;
+        if (bytes.lengthInBytes > 700 * 1024) {
+          showToast(
+            context,
+            'The photo is too large to upload. Retake it closer to the gallons.',
+          );
+          return;
+        }
         setState(() {
           _photoPath = file.path;
+          _photoBytes = bytes;
           _showError = false;
         });
       }
@@ -79,7 +93,8 @@ class _ProofOfDeliveryScreenState extends State<ProofOfDeliveryScreen> {
     }
   }
 
-  void _confirm() {
+  Future<void> _confirm() async {
+    if (_saving) return;
     if (!_ready) {
       setState(() => _showError = true);
       showToast(
@@ -92,12 +107,23 @@ class _ProofOfDeliveryScreenState extends State<ProofOfDeliveryScreen> {
       );
       return;
     }
+    setState(() => _saving = true);
     try {
-      AppStore.instance.deliver(order, _proof);
+      await AppStore.instance.deliver(
+        order,
+        _proof,
+        photoBytes: _photoBytes,
+      );
     } on LifecycleException catch (error) {
       if (!mounted) return;
       showToast(context, error.message);
       return;
+    } catch (error) {
+      if (!mounted) return;
+      showToast(context, error.toString());
+      return;
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
@@ -295,9 +321,15 @@ class _ProofOfDeliveryScreenState extends State<ProofOfDeliveryScreen> {
           SizedBox(
             width: double.infinity,
             child: FilledButton.icon(
-              onPressed: _confirm,
-              icon: const Icon(Icons.check_circle_outline_rounded),
-              label: const Text('Confirm delivery'),
+              onPressed: _saving ? null : _confirm,
+              icon: _saving
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.check_circle_outline_rounded),
+              label: Text(_saving ? 'Saving delivery…' : 'Confirm delivery'),
               style: FilledButton.styleFrom(
                 backgroundColor: _ready
                     ? AppColors.primary

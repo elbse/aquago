@@ -54,7 +54,7 @@ class _LoginScreenState extends State<LoginScreen> {
     try {
       final profile = await AuthService.instance.signInWithGoogle();
       if (profile == null || !mounted) return;
-      openProfileSession(context, profile);
+      await openProfileSession(context, profile);
     } catch (error) {
       _showMessage(AuthException.messageFor(error));
     } finally {
@@ -79,7 +79,7 @@ class _LoginScreenState extends State<LoginScreen> {
     }
 
     if (!mounted) return;
-    openProfileSession(context, profile);
+    await openProfileSession(context, profile);
   }
 
   void _showMessage(String message) {

@@ -96,7 +96,7 @@ class _SplashScreenState extends State<SplashScreen>
         return;
       }
 
-      openProfileSession(context, profile);
+      await openProfileSession(context, profile);
     } catch (_) {
       // Firestore offline or error — fall through to login.
       if (mounted) _navigate(const LoginScreen());

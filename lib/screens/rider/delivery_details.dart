@@ -8,14 +8,22 @@ import '../../widgets/app_card.dart';
 import '../../widgets/status_chip.dart';
 import 'proof_of_delivery_screen.dart';
 
-class DeliveryDetails extends StatelessWidget {
+class DeliveryDetails extends StatefulWidget {
   const DeliveryDetails({super.key, required this.order});
 
   final Order order;
 
   @override
+  State<DeliveryDetails> createState() => _DeliveryDetailsState();
+}
+
+class _DeliveryDetailsState extends State<DeliveryDetails> {
+  bool _working = false;
+
+  @override
   Widget build(BuildContext context) {
     final store = AppStore.instance;
+    final order = widget.order;
 
     return ListenableBuilder(
       listenable: store,
@@ -62,13 +70,7 @@ class DeliveryDetails extends StatelessWidget {
               ),
               if (canStartDelivery)
                 ElevatedButton(
-                  onPressed: () {
-                    try {
-                      store.setStatus(order, OrderStatus.outForDelivery);
-                    } on LifecycleException catch (error) {
-                      showToast(context, error.message);
-                    }
-                  },
+                  onPressed: _working ? null : () => _startDelivery(store, order),
                   child: const Text('Start delivery'),
                 ),
               if (canCompleteDelivery)
@@ -85,5 +87,18 @@ class DeliveryDetails extends StatelessWidget {
         );
       },
     );
+  }
+
+  Future<void> _startDelivery(AppStore store, Order order) async {
+    setState(() => _working = true);
+    try {
+      await store.setStatus(order, OrderStatus.outForDelivery);
+    } on LifecycleException catch (error) {
+      if (mounted) showToast(context, error.message);
+    } catch (error) {
+      if (mounted) showToast(context, error.toString());
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
   }
 }

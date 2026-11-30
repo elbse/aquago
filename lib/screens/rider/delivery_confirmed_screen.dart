@@ -53,6 +53,7 @@ class DeliveryConfirmedScreen extends StatelessWidget {
             const SizedBox(height: 20),
             ProofPhoto(
               proof: proof,
+              orderId: order.id,
               stamp: '${dayTimeLabel(proof.deliveredAt)} · ${order.address}',
               height: 170,
             ),

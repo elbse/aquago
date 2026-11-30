@@ -78,10 +78,10 @@ class _RiderContactScreenState extends State<RiderContactScreen> {
                 children: [
                   const Text('Could not load your contact details.'),
                   TextButton(
-                    onPressed: () {
+                    onPressed: () async {
                       final uid = FirebaseAuth.instance.currentUser?.uid;
                       if (uid != null) {
-                        UserSettingsService.instance.start(uid);
+                        await UserSettingsService.instance.start(uid);
                       }
                     },
                     child: const Text('Retry'),

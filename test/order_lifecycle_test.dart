@@ -293,6 +293,20 @@ void main() {
     expect(
       OrderLifecycle.proofProblem(
         DeliveryProof(
+          photoPath: null,
+          hasPhoto: true,
+          receivedBy: 'Maria',
+          deliveredAt: DateTime(2026),
+          cashCollected: true,
+          gallonsReturned: 0,
+        ),
+        PaymentMethod.cash,
+      ),
+      isNull,
+    );
+    expect(
+      OrderLifecycle.proofProblem(
+        DeliveryProof(
           photoPath: '/photo.jpg',
           hasPhoto: true,
           receivedBy: ' ',

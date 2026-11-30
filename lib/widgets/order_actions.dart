@@ -23,6 +23,7 @@ class OrderActions extends StatefulWidget {
 
 class _OrderActionsState extends State<OrderActions> {
   Order get order => widget.order;
+  bool _working = false;
 
   @override
   Widget build(BuildContext context) {
@@ -41,6 +42,7 @@ class _OrderActionsState extends State<OrderActions> {
               ? 'Reject'
               : 'Cancel order',
           danger: true,
+          enabled: !_working,
           onPressed: () => _setStatus(OrderStatus.cancelled),
         ),
       );
@@ -50,6 +52,7 @@ class _OrderActionsState extends State<OrderActions> {
         _SmallButton(
           label: 'Accept',
           filled: true,
+          enabled: !_working,
           onPressed: () => _setStatus(OrderStatus.accepted),
         ),
       );
@@ -59,6 +62,7 @@ class _OrderActionsState extends State<OrderActions> {
         _SmallButton(
           label: 'Start preparing',
           filled: true,
+          enabled: !_working,
           onPressed: () => _setStatus(OrderStatus.preparing),
         ),
       );
@@ -68,6 +72,7 @@ class _OrderActionsState extends State<OrderActions> {
         _SmallButton(
           label: order.riderId == null ? 'Assign rider' : 'Change rider',
           icon: Icons.person_add_alt_1_rounded,
+          enabled: !_working,
           onPressed: _pickRider,
         ),
       );
@@ -87,15 +92,22 @@ class _OrderActionsState extends State<OrderActions> {
     return const SizedBox.shrink();
   }
 
-  void _setStatus(OrderStatus status) {
+  Future<void> _setStatus(OrderStatus status) async {
+    if (_working) return;
+    setState(() => _working = true);
     try {
-      AppStore.instance.setStatus(order, status);
+      await AppStore.instance.setStatus(order, status);
     } on LifecycleException catch (error) {
-      showToast(context, error.message);
+      if (mounted) showToast(context, error.message);
+    } catch (error) {
+      if (mounted) showToast(context, error.toString());
+    } finally {
+      if (mounted) setState(() => _working = false);
     }
   }
 
   void _pickRider() {
+    if (_working) return;
     showRankedRiderPicker(context, order);
   }
 }
@@ -326,10 +338,19 @@ IconData _vehicleIcon(String? type) => switch (type) {
   _ => Icons.directions_car_rounded,
 };
 
-class CustomerCancelOrderButton extends StatelessWidget {
+class CustomerCancelOrderButton extends StatefulWidget {
   const CustomerCancelOrderButton({super.key, required this.order});
 
   final Order order;
+
+  @override
+  State<CustomerCancelOrderButton> createState() =>
+      _CustomerCancelOrderButtonState();
+}
+
+class _CustomerCancelOrderButtonState extends State<CustomerCancelOrderButton> {
+  bool _working = false;
+  Order get order => widget.order;
 
   @override
   Widget build(BuildContext context) {
@@ -345,14 +366,14 @@ class CustomerCancelOrderButton extends StatelessWidget {
     return Align(
       alignment: Alignment.centerRight,
       child: OutlinedButton.icon(
-        onPressed: () {
-          try {
-            AppStore.instance.cancelOrder(order);
-          } on LifecycleException catch (error) {
-            showToast(context, error.message);
-          }
-        },
-        icon: const Icon(Icons.cancel_outlined, size: 18),
+        onPressed: _working ? null : _cancel,
+        icon: _working
+            ? const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : const Icon(Icons.cancel_outlined, size: 18),
         label: const Text('Cancel order'),
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.error,
@@ -363,6 +384,19 @@ class CustomerCancelOrderButton extends StatelessWidget {
       ),
     );
   }
+
+  Future<void> _cancel() async {
+    setState(() => _working = true);
+    try {
+      await AppStore.instance.cancelOrder(widget.order);
+    } on LifecycleException catch (error) {
+      if (mounted) showToast(context, error.message);
+    } catch (error) {
+      if (mounted) showToast(context, error.toString());
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
+  }
 }
 
 class _SmallButton extends StatelessWidget {
@@ -372,6 +406,7 @@ class _SmallButton extends StatelessWidget {
     this.filled = false,
     this.danger = false,
     this.icon,
+    this.enabled = true,
   });
 
   final String label;
@@ -379,6 +414,7 @@ class _SmallButton extends StatelessWidget {
   final bool filled;
   final bool danger;
   final IconData? icon;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
@@ -397,7 +433,7 @@ class _SmallButton extends StatelessWidget {
 
     return filled
         ? FilledButton(
-            onPressed: onPressed,
+            onPressed: enabled ? onPressed : null,
             style: FilledButton.styleFrom(
               backgroundColor: color,
               minimumSize: size,
@@ -411,7 +447,7 @@ class _SmallButton extends StatelessWidget {
             child: child,
           )
         : OutlinedButton(
-            onPressed: onPressed,
+            onPressed: enabled ? onPressed : null,
             style: OutlinedButton.styleFrom(
               foregroundColor: color,
               side: BorderSide(color: color),

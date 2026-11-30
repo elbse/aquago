@@ -45,12 +45,17 @@ class UserSettingsService extends ChangeNotifier {
   final _db = FirebaseFirestore.instance;
   final _auth = FirebaseAuth.instance;
   StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _subscription;
+  int _generation = 0;
   bool loading = false;
 
   UserProfile? get profile => AppStore.instance.currentUserProfile;
 
-  void start(String uid) {
-    stop();
+  Future<void> start(String uid) async {
+    final generation = ++_generation;
+    final previous = _subscription;
+    _subscription = null;
+    await previous?.cancel();
+    if (generation != _generation) return;
     loading = true;
     notifyListeners();
     _subscription = _db
@@ -59,6 +64,7 @@ class UserSettingsService extends ChangeNotifier {
         .snapshots()
         .listen(
           (snapshot) {
+            if (generation != _generation) return;
             if (snapshot.exists) {
               AppStore.instance.setCurrentUserProfile(
                 UserProfile.fromJson({...snapshot.data()!, 'uid': uid}),
@@ -70,21 +76,24 @@ class UserSettingsService extends ChangeNotifier {
             notifyListeners();
           },
           onError: (_) {
+            if (generation != _generation) return;
             loading = false;
             notifyListeners();
           },
         );
   }
 
-  void stop() {
-    _subscription?.cancel();
+  Future<void> stop() async {
+    ++_generation;
+    final subscription = _subscription;
     _subscription = null;
+    await subscription?.cancel();
   }
 
-  void clear() {
-    stop();
+  Future<void> clear() async {
+    await stop();
     loading = false;
-    AppStore.instance.setCurrentUserProfile(null);
+    await AppStore.instance.stop();
     notifyListeners();
   }
 

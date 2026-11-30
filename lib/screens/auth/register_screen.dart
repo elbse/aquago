@@ -93,7 +93,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         );
         if (existingProfile != null) {
           if (!mounted) return;
-          openProfileSession(context, existingProfile, clearStack: true);
+          await openProfileSession(context, existingProfile, clearStack: true);
           return;
         }
       }
@@ -119,7 +119,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         throw const AuthException('Could not load your account profile.');
       }
       if (!mounted) return;
-      openProfileSession(context, profile, clearStack: true);
+      await openProfileSession(context, profile, clearStack: true);
     } catch (error) {
       _showMessage(AuthException.messageFor(error));
     } finally {
@@ -133,7 +133,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     try {
       final profile = await AuthService.instance.signInWithGoogle();
       if (profile == null || !mounted) return;
-      openProfileSession(context, profile, clearStack: true);
+      await openProfileSession(context, profile, clearStack: true);
     } catch (error) {
       _showMessage(AuthException.messageFor(error));
     } finally {

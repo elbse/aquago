@@ -43,6 +43,7 @@ class _OrderScreenState extends State<OrderScreen> {
   int _slot = 0;
   PaymentMethod _payment = PaymentMethod.cash;
   bool _saveAddress = false;
+  bool _submitting = false;
 
   @override
   void initState() {
@@ -84,7 +85,8 @@ class _OrderScreenState extends State<OrderScreen> {
     super.dispose();
   }
 
-  void _placeOrder() async {
+  Future<void> _placeOrder() async {
+    if (_submitting) return;
     if (_address.text.trim().isEmpty) {
       showToast(context, 'Enter a delivery address.');
       return;
@@ -103,6 +105,7 @@ class _OrderScreenState extends State<OrderScreen> {
       showToast(context, 'Could not read the selected delivery time.');
       return;
     }
+    setState(() => _submitting = true);
     if (_saveAddress) {
       final uid = FirebaseAuth.instance.currentUser?.uid;
       if (uid != null) {
@@ -115,24 +118,32 @@ class _OrderScreenState extends State<OrderScreen> {
         } catch (error) {
           if (!mounted) return;
           showToast(context, error.toString());
+          setState(() => _submitting = false);
           return;
         }
       }
     }
     if (!mounted) return;
-    final order = AppStore.instance.placeOrder(
-      product: _product,
-      quantity: _qty,
-      address: _address.text.trim(),
-      schedule: '$selectedDayLabel, $selectedSlot',
-      payment: _payment,
-      scheduledStart: scheduledStart,
-    );
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(
-        builder: (_) => OrderConfirmationScreen(order: order),
-      ),
-    );
+    try {
+      final order = await AppStore.instance.placeOrder(
+        product: _product,
+        quantity: _qty,
+        address: _address.text.trim(),
+        schedule: '$selectedDayLabel, $selectedSlot',
+        payment: _payment,
+        scheduledStart: scheduledStart,
+      );
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(
+          builder: (_) => OrderConfirmationScreen(order: order),
+        ),
+      );
+    } catch (error) {
+      if (mounted) showToast(context, error.toString());
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
   }
 
   DateTime? _scheduledStart(DateTime day, String slot) {
@@ -294,7 +305,11 @@ class _OrderScreenState extends State<OrderScreen> {
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-          child: CustomButton(label: 'Place order', onPressed: _placeOrder),
+          child: CustomButton(
+            label: 'Place order',
+            onPressed: _placeOrder,
+            isLoading: _submitting,
+          ),
         ),
       ),
     );

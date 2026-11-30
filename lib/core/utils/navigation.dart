@@ -13,7 +13,7 @@ Future<void> logout(BuildContext context) async {
   } catch (error) {
     signOutError = error;
   }
-  UserSettingsService.instance.clear();
+  await UserSettingsService.instance.clear();
   StationSettingsService.instance.stop();
   if (!context.mounted) return;
   Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(

@@ -106,6 +106,7 @@ class OrderDetailScreen extends StatelessWidget {
                       const SizedBox(height: 10),
                       ProofPhoto(
                         proof: proof,
+                        orderId: order.id,
                         stamp:
                             '${dayTimeLabel(proof.deliveredAt)} · ${order.address}',
                       ),

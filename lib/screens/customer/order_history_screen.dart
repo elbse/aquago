@@ -9,6 +9,7 @@ import '../../widgets/app_card.dart';
 import '../../widgets/filter_bar.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/status_chip.dart';
+import '../../widgets/store_stream_state.dart';
 import '../shared/order_detail_screen.dart';
 import 'order_screen.dart';
 
@@ -38,7 +39,12 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
       listenable: store,
       builder: (context, _) {
         final orders = store.myOrders.where(_matches).toList();
-        return ListView(
+        return StoreStreamState(
+          ready: store.ordersReady,
+          error: store.ordersError,
+          onRetry: store.retryOrders,
+          errorLabel: 'Could not load your orders.',
+          child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
           children: [
             const PageTitle('My orders'),
@@ -109,6 +115,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                 ),
               ),
           ],
+          ),
         );
       },
     );

@@ -14,9 +14,9 @@ class Customer {
   });
 
   final String id;
-  final String name;
-  final String phone;
-  final String address;
+  String name;
+  String phone;
+  String address;
   int orders;
   int balance;
   int gallons;
@@ -27,6 +27,17 @@ class Customer {
 
   Map<String, dynamic> toJson() => {
     'id': id,
+    'name': name,
+    'phone': phone,
+    'address': address,
+    'orders': orders,
+    'balance': balance,
+    'gallons': gallons,
+    if (lat != null) 'lat': lat,
+    if (lng != null) 'lng': lng,
+  };
+
+  Map<String, dynamic> toMap() => {
     'name': name,
     'phone': phone,
     'address': address,
@@ -48,6 +59,23 @@ class Customer {
     lat: (json['lat'] as num?)?.toDouble(),
     lng: (json['lng'] as num?)?.toDouble(),
   );
+
+  factory Customer.fromMap(String id, Map<String, dynamic> json) =>
+      Customer.fromJson({...json, 'id': id});
+
+  void updateFrom(Customer other) {
+    if (id != other.id) {
+      throw ArgumentError.value(other.id, 'other.id', 'Customer IDs must match.');
+    }
+    name = other.name;
+    phone = other.phone;
+    address = other.address;
+    orders = other.orders;
+    balance = other.balance;
+    gallons = other.gallons;
+    lat = other.lat;
+    lng = other.lng;
+  }
 
   Customer copyWith({
     String? id,
