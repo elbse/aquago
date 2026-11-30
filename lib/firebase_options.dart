@@ -25,15 +25,9 @@ class DefaultFirebaseOptions {
       case TargetPlatform.iOS:
         return ios;
       case TargetPlatform.macOS:
-        throw UnsupportedError(
-          'DefaultFirebaseOptions have not been configured for macos - '
-          'you can reconfigure this by running the FlutterFire CLI again.',
-        );
+        return macos;
       case TargetPlatform.windows:
-        throw UnsupportedError(
-          'DefaultFirebaseOptions have not been configured for windows - '
-          'you can reconfigure this by running the FlutterFire CLI again.',
-        );
+        return windows;
       case TargetPlatform.linux:
         throw UnsupportedError(
           'DefaultFirebaseOptions have not been configured for linux - '
@@ -69,6 +63,28 @@ class DefaultFirebaseOptions {
     messagingSenderId: '680357573738',
     projectId: 'aquago-4ecf7',
     storageBucket: 'aquago-4ecf7.firebasestorage.app',
+    androidClientId: '680357573738-io9tv5nir4fr40lrs2u9ot3t9c9hjbtq.apps.googleusercontent.com',
+    iosClientId: '680357573738-3jps1b8ee96jear6a4a3vga7gca5a9l1.apps.googleusercontent.com',
     iosBundleId: 'com.example.aquago',
+  );
+  static const FirebaseOptions macos = FirebaseOptions(
+    apiKey: 'AIzaSyDcWbwQ7-pmxB9ZBnT3-mOcO-2qLNnKODo',
+    appId: '1:680357573738:ios:37637b40c9a76e38278613',
+    messagingSenderId: '680357573738',
+    projectId: 'aquago-4ecf7',
+    storageBucket: 'aquago-4ecf7.firebasestorage.app',
+    androidClientId: '680357573738-io9tv5nir4fr40lrs2u9ot3t9c9hjbtq.apps.googleusercontent.com',
+    iosClientId: '680357573738-3jps1b8ee96jear6a4a3vga7gca5a9l1.apps.googleusercontent.com',
+    iosBundleId: 'com.example.aquago',
+  );
+
+  static const FirebaseOptions windows = FirebaseOptions(
+    apiKey: 'AIzaSyA2xrDlnl0y5Wb7vaBJNfVv5bby02aakiE',
+    appId: '1:680357573738:web:4423390e4adc4c29278613',
+    messagingSenderId: '680357573738',
+    projectId: 'aquago-4ecf7',
+    authDomain: 'aquago-4ecf7.firebaseapp.com',
+    storageBucket: 'aquago-4ecf7.firebasestorage.app',
+    measurementId: 'G-T7V2SKEE3D',
   );
 }

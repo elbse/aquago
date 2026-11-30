@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../widgets/bottom_nav_bar.dart';
 import '../../widgets/role_shell.dart';
@@ -8,6 +8,7 @@ import 'owner_dashboard_screen.dart';
 import 'owner_settings_screen.dart';
 import 'reports_screen.dart';
 import 'dispatch_board_screen.dart';
+import '../customer/notification_settings_screen.dart';
 
 class OwnerShell extends StatelessWidget {
   const OwnerShell({super.key});
@@ -28,6 +29,12 @@ class OwnerShell extends StatelessWidget {
         const ReportsScreen(),
         const OwnerSettingsScreen(),
       ],
+      ownerMode: true,
+      onBellTap: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => const NotificationSettingsScreen(),
+        ),
+      ),
       items: const [
         NavItem(Icons.dashboard_outlined, Icons.dashboard_rounded, 'Dashboard'),
         NavItem(

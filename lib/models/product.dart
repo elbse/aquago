@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Lookup table: Firestore string key -> IconData.
 /// Add an entry here whenever a new icon is used for a product.

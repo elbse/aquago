@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/text_styles.dart';
@@ -44,8 +44,11 @@ class OwnerDashboardScreen extends StatelessWidget {
             weekdays[now.subtract(Duration(days: i)).weekday - 1],
         ];
         final salesByDay = List<int>.generate(7, (index) {
-          final day = DateTime(now.year, now.month, now.day)
-              .subtract(Duration(days: 6 - index));
+          final day = DateTime(
+            now.year,
+            now.month,
+            now.day,
+          ).subtract(Duration(days: 6 - index));
           return store.orders
               .where((order) {
                 final deliveredAt = order.proof?.deliveredAt ?? order.createdAt;
@@ -63,117 +66,99 @@ class OwnerDashboardScreen extends StatelessWidget {
           onRetry: store.retryOrders,
           errorLabel: 'Could not load dashboard orders.',
           child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Welcome back,', style: context.tBody),
-                    Text(
-                      store.currentUserProfile?.displayName ?? 'there',
-                      style: context.tBig.copyWith(fontSize: 22),
-                    ),
-                  ],
-                ),
-                const Icon(Icons.notifications_none_rounded, size: 28),
-              ],
-            ),
-            const SizedBox(height: 16),
-            StatGrid(
-              cards: [
-                StatCard(
-                  icon: Icons.payments_outlined,
-                  label: 'Sales today',
-                  value: peso(store.salesToday),
-                  delta: '+12%',
-                ),
-                StatCard(
-                  icon: Icons.receipt_long_outlined,
-                  label: 'Orders today',
-                  value: '${store.ordersToday}',
-                ),
-                StatCard(
-                  icon: Icons.hourglass_bottom_rounded,
-                  label: 'Pending',
-                  value: '${store.pendingCount}',
-                ),
-                StatCard(
-                  icon: Icons.check_circle_outline_rounded,
-                  label: 'Delivered',
-                  value: '${store.deliveredToday}',
-                ),
-              ],
-            ),
-            const SectionHeader('Quick actions'),
-            Row(
-              children: [
-                _QuickAction(
-                  icon: Icons.receipt_long_rounded,
-                  label: 'Orders',
-                  onTap: () => RoleShell.of(context)?.goTo(1),
-                ),
-                _QuickAction(
-                  icon: Icons.local_shipping_rounded,
-                  label: 'Deliveries',
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const DeliveryManagementScreen(),
-                    ),
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+            children: [
+              const SizedBox(height: 16),
+              StatGrid(
+                cards: [
+                  StatCard(
+                    icon: Icons.payments_outlined,
+                    label: 'Sales today',
+                    value: peso(store.salesToday),
+                    delta: '+12%',
                   ),
-                ),
-                _QuickAction(
-                  icon: Icons.water_drop_rounded,
-                  label: 'Gallons',
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const GallonTrackingScreen(),
-                    ),
+                  StatCard(
+                    icon: Icons.receipt_long_outlined,
+                    label: 'Orders today',
+                    value: '${store.ordersToday}',
                   ),
-                ),
-                _QuickAction(
-                  icon: Icons.people_rounded,
-                  label: 'Customers',
-                  onTap: () => RoleShell.of(context)?.goTo(2),
-                ),
-                _QuickAction(
-                  icon: Icons.route_rounded,
-                  label: 'Dispatch',
-                  badgeCount: waitingCount,
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const DispatchBoardScreen(),
-                    ),
+                  StatCard(
+                    icon: Icons.hourglass_bottom_rounded,
+                    label: 'Pending',
+                    value: '${store.pendingCount}',
                   ),
-                ),
-              ],
-            ),
-            const SectionHeader('Sales overview', action: 'Last 7 days'),
-            AppCard(
-              child: SimpleBarChart(
-                values: salesByDay,
-                labels: labels,
-                highlightIndex: 6,
+                  StatCard(
+                    icon: Icons.check_circle_outline_rounded,
+                    label: 'Delivered',
+                    value: '${store.deliveredToday}',
+                  ),
+                ],
               ),
-            ),
-            SectionHeader(
-              'Recent orders',
-              action: 'See all',
-              onAction: () => RoleShell.of(context)?.goTo(1),
-            ),
-            for (final order in recent.take(3))
-              OrderCard(
-                order: order,
-                showActions: false,
-                onTap: () => openOrderDetail(context, order, ownerMode: true),
+              const SectionHeader('Quick actions'),
+              Row(
+                children: [
+                  _QuickAction(
+                    icon: Icons.receipt_long_rounded,
+                    label: 'Orders',
+                    onTap: () => RoleShell.of(context)?.goTo(1),
+                  ),
+                  _QuickAction(
+                    icon: Icons.local_shipping_rounded,
+                    label: 'Deliveries',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const DeliveryManagementScreen(),
+                      ),
+                    ),
+                  ),
+                  _QuickAction(
+                    icon: Icons.water_drop_rounded,
+                    label: 'Gallons',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const GallonTrackingScreen(),
+                      ),
+                    ),
+                  ),
+                  _QuickAction(
+                    icon: Icons.people_rounded,
+                    label: 'Customers',
+                    onTap: () => RoleShell.of(context)?.goTo(2),
+                  ),
+                  _QuickAction(
+                    icon: Icons.route_rounded,
+                    label: 'Dispatch',
+                    badgeCount: waitingCount,
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const DispatchBoardScreen(),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            if (recent.isEmpty)
+              const SectionHeader('Sales overview', action: 'Last 7 days'),
               AppCard(
-                child: Text('No orders yet.', style: context.tBody),
+                child: SimpleBarChart(
+                  values: salesByDay,
+                  labels: labels,
+                  highlightIndex: 6,
+                ),
               ),
-          ],
+              SectionHeader(
+                'Recent orders',
+                action: 'See all',
+                onAction: () => RoleShell.of(context)?.goTo(1),
+              ),
+              for (final order in recent.take(3))
+                OrderCard(
+                  order: order,
+                  showActions: false,
+                  onTap: () => openOrderDetail(context, order, ownerMode: true),
+                ),
+              if (recent.isEmpty)
+                AppCard(child: Text('No orders yet.', style: context.tBody)),
+            ],
           ),
         );
       },

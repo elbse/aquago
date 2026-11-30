@@ -1,11 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../../core/theme/text_styles.dart';
 import '../../core/utils/navigation.dart';
 import '../../data/app_store.dart';
 import '../../widgets/custom_button.dart';
-import '../../widgets/initials_avatar.dart';
-import '../../widgets/section_header.dart';
+import '../../widgets/profile_header.dart';
 import '../../widgets/settings_row.dart';
 import '../shared/account_settings_screen.dart';
 import 'assigned_station_screen.dart';
@@ -28,60 +26,69 @@ class RiderProfileScreen extends StatelessWidget {
         final profile = AppStore.instance.currentUserProfile;
         final name = profile?.displayName ?? 'there';
         final phone = profile?.phone ?? '';
+        final email = profile?.email ?? '';
         return ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          padding: EdgeInsets.zero,
           children: [
-            const PageTitle('Profile'),
-            Center(
-              child: Column(
-                children: [
-                  InitialsAvatar(name, size: 76, filled: true),
-                  const SizedBox(height: 12),
-                  Text(name, style: context.tBig),
-                  Text('Delivery rider · $phone', style: context.tBody),
-                  Text(profile?.email ?? '', style: context.tBody),
-                ],
-              ),
-            ),
-            const SizedBox(height: 24),
-            SettingsGroup(
-              children: [
-                SettingsRow(
-                  icon: Icons.storefront_outlined,
-                  title: 'Assigned station',
-                  value: StationSettingsService.instance.settings.name,
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const AssignedStationScreen(),
-                    ),
-                  ),
+            ProfileHeader(
+              title: 'Profile',
+              name: name,
+              chips: [
+                const ProfileHeaderChip(
+                  Icons.delivery_dining_rounded,
+                  'Delivery rider',
                 ),
-                SettingsRow(
-                  icon: Icons.phone_outlined,
-                  title: 'Contact details',
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const RiderContactScreen(),
-                    ),
-                  ),
-                ),
-                SettingsRow(
-                  icon: Icons.manage_accounts_outlined,
-                  title: 'Account settings',
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const AccountSettingsScreen(),
-                    ),
-                  ),
-                ),
+                if (phone.isNotEmpty)
+                  ProfileHeaderChip(Icons.phone_outlined, phone),
+                if (email.isNotEmpty)
+                  ProfileHeaderChip(Icons.mail_outline_rounded, email),
               ],
             ),
-            const SizedBox(height: 24),
-            CustomButton(
-              label: 'Log out',
-              isOutlined: true,
-              icon: Icons.logout_rounded,
-              onPressed: () => logout(context),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+              child: Column(
+                children: [
+                  SettingsGroup(
+                    children: [
+                      SettingsRow(
+                        icon: Icons.storefront_outlined,
+                        title: 'Assigned station',
+                        value: StationSettingsService.instance.settings.name,
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const AssignedStationScreen(),
+                          ),
+                        ),
+                      ),
+                      SettingsRow(
+                        icon: Icons.phone_outlined,
+                        title: 'Contact details',
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const RiderContactScreen(),
+                          ),
+                        ),
+                      ),
+                      SettingsRow(
+                        icon: Icons.manage_accounts_outlined,
+                        title: 'Account settings',
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const AccountSettingsScreen(),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+                  CustomButton(
+                    label: 'Log out',
+                    isOutlined: true,
+                    icon: Icons.logout_rounded,
+                    onPressed: () => logout(context),
+                  ),
+                ],
+              ),
             ),
           ],
         );

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../core/theme/app_colors.dart';
 import '../core/theme/text_styles.dart';
@@ -23,31 +23,56 @@ class OrderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final soft = context.tBody.copyWith(
+      fontSize: 12.5,
+      color: AppColors.textSecondary,
+    );
+
     return AppCard(
       onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Name and status
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Text(
-                order.customerName,
-                style: context.tTitle.copyWith(fontSize: 15),
+              Expanded(
+                child: Text(
+                  order.customerName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.tTitle.copyWith(fontSize: 15),
+                ),
               ),
+              const SizedBox(width: 8),
               StatusChip.forOrder(order.status),
             ],
           ),
-          const SizedBox(height: 2),
+          const SizedBox(height: 4),
           Text(
             '${order.id} · ${order.itemLabel} · ${order.payment.shortLabel}',
-            style: context.tBody,
+            style: context.tBody.copyWith(fontWeight: FontWeight.w600),
           ),
+          const SizedBox(height: 8),
+
+          // Rider and address
           if (order.rider != null) ...[
+            Row(
+              children: [
+                const Icon(
+                  Icons.person_outline_rounded,
+                  size: 15,
+                  color: AppColors.textSecondary,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text('Rider: ${order.rider}', style: soft),
+                ),
+              ],
+            ),
             const SizedBox(height: 4),
-            Text('Rider: ${order.rider}', style: context.tBody),
           ],
-          const SizedBox(height: 6),
           Row(
             children: [
               const Icon(
@@ -55,23 +80,57 @@ class OrderCard extends StatelessWidget {
                 size: 15,
                 color: AppColors.textSecondary,
               ),
-              const SizedBox(width: 4),
-              Expanded(child: Text(order.address, style: context.tBody)),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  order.address,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: soft,
+                ),
+              ),
             ],
           ),
-          const SizedBox(height: 10),
+
+          // Divider
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 12),
+            child: Divider(height: 1, thickness: 1, color: Color(0xFFEEF2F6)),
+          ),
+
+          // Schedule on the left, price on the right
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
+              const Icon(
+                Icons.schedule_rounded,
+                size: 15,
+                color: AppColors.textSecondary,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  order.schedule,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: soft,
+                ),
+              ),
+              const SizedBox(width: 8),
               Text(
                 peso(order.total),
-                style: context.tTitle.copyWith(fontSize: 16),
+                textAlign: TextAlign.right,
+                style: context.tTitle.copyWith(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.primary,
+                ),
               ),
-              Text(order.schedule, style: context.tBody.copyWith(fontSize: 12)),
             ],
           ),
+
           if (showActions && order.isActive) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             OrderActions(order: order),
           ],
         ],
