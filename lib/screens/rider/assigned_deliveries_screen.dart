@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/text_styles.dart';
@@ -50,7 +51,7 @@ class _AssignedDeliveriesScreenState extends State<AssignedDeliveriesScreen> {
                   onPressed: _startingTrip
                       ? null
                       : () => _startTrip(context, preparing),
-                  icon: const Icon(Icons.local_shipping_rounded),
+                  icon: const Icon(LucideIcons.truck),
                   label: Text('Start trip (${preparing.length} orders)'),
                 ),
               ),
@@ -145,8 +146,8 @@ class _DeliveryCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6),
-          _Line(Icons.phone_outlined, order.phone),
-          _Line(Icons.place_outlined, order.address),
+          _Line(LucideIcons.phone, order.phone),
+          _Line(LucideIcons.mapPin, order.address),
           const SizedBox(height: 10),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -170,7 +171,7 @@ class _DeliveryCard extends StatelessWidget {
           ),
           if (order.notes.isNotEmpty) ...[
             const SizedBox(height: 8),
-            _Line(Icons.sticky_note_2_outlined, order.notes),
+            _Line(LucideIcons.stickyNote, order.notes),
           ],
           const SizedBox(height: 12),
           Row(
@@ -181,7 +182,7 @@ class _DeliveryCard extends StatelessWidget {
                     context,
                     'Opening directions to ${order.address}…',
                   ),
-                  icon: const Icon(Icons.navigation_rounded, size: 18),
+                  icon: const Icon(LucideIcons.navigation, size: 18),
                   label: const Text('Navigate'),
                   style: FilledButton.styleFrom(
                     minimumSize: const Size(0, 42),

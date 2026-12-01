@@ -1,6 +1,4 @@
-import 'package:flutter/material.dart';
-
-import '../core/theme/app_colors.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The AquaGo logo mark: a water drop on a rounded square.
 class AquaGoMark extends StatelessWidget {
@@ -13,17 +11,15 @@ class AquaGoMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return SizedBox(
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        color: onDark ? Colors.white : AppColors.primary,
-        borderRadius: BorderRadius.circular(size * 0.3),
-      ),
-      child: Icon(
-        Icons.water_drop_rounded,
-        size: size * 0.55,
-        color: onDark ? AppColors.primary : Colors.white,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(size * 0.18),
+        child: Image.asset(
+          'assets/images/logo.png',
+          fit: BoxFit.contain,
+        ),
       ),
     );
   }

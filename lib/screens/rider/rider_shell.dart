@@ -1,7 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../widgets/bottom_nav_bar.dart';
 import '../../widgets/role_shell.dart';
+import '../customer/notification_settings_screen.dart';
 import 'assigned_deliveries_screen.dart';
 import 'delivery_history_screen.dart';
 import 'rider_home_screen.dart';
@@ -12,22 +14,27 @@ class RiderShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const RoleShell(
-      pages: [
+    return RoleShell(
+      onBellTap: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => const NotificationSettingsScreen(),
+        ),
+      ),
+      pages: const [
         RiderHomeScreen(),
         AssignedDeliveriesScreen(),
         DeliveryHistoryScreen(),
         RiderProfileScreen(),
       ],
-      items: [
-        NavItem(Icons.home_outlined, Icons.home_rounded, 'Home'),
+      items: const [
+        NavItem(LucideIcons.house, LucideIcons.house, 'Home'),
         NavItem(
-          Icons.local_shipping_outlined,
-          Icons.local_shipping_rounded,
+          LucideIcons.truck,
+          LucideIcons.truck,
           'Deliveries',
         ),
-        NavItem(Icons.history_rounded, Icons.history_rounded, 'History'),
-        NavItem(Icons.person_outline_rounded, Icons.person_rounded, 'Profile'),
+        NavItem(LucideIcons.history, LucideIcons.history, 'History'),
+        NavItem(LucideIcons.userRound, LucideIcons.userRound, 'Profile'),
       ],
     );
   }

@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../core/theme/app_colors.dart';
@@ -181,7 +182,7 @@ class _ProofOfDeliveryScreenState extends State<ProofOfDeliveryScreen> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     const Icon(
-                      Icons.photo_camera_rounded,
+                      LucideIcons.camera,
                       size: 38,
                       color: AppColors.primary,
                     ),
@@ -245,7 +246,7 @@ class _ProofOfDeliveryScreenState extends State<ProofOfDeliveryScreen> {
           CustomTextField(
             label: 'Name of the person who received it',
             controller: _receivedBy,
-            prefixIcon: Icons.person_outline_rounded,
+            prefixIcon: LucideIcons.userRound,
             textInputAction: TextInputAction.next,
             readOnly: true,
           ),
@@ -261,8 +262,8 @@ class _ProofOfDeliveryScreenState extends State<ProofOfDeliveryScreen> {
                       children: [
                         Icon(
                           _cashCollected
-                              ? Icons.check_box_rounded
-                              : Icons.check_box_outline_blank_rounded,
+                              ? LucideIcons.squareCheck
+                              : LucideIcons.square,
                           color: _cashCollected
                               ? AppColors.success
                               : AppColors.textSecondary,
@@ -279,7 +280,7 @@ class _ProofOfDeliveryScreenState extends State<ProofOfDeliveryScreen> {
                   Row(
                     children: [
                       const Icon(
-                        Icons.check_circle_rounded,
+                        LucideIcons.circleCheck,
                         color: AppColors.success,
                       ),
                       const SizedBox(width: 10),
@@ -315,7 +316,7 @@ class _ProofOfDeliveryScreenState extends State<ProofOfDeliveryScreen> {
             controller: _note,
             decoration: const InputDecoration(
               hintText: 'Add a note, optional',
-              prefixIcon: Icon(Icons.sticky_note_2_outlined),
+              prefixIcon: Icon(LucideIcons.stickyNote),
             ),
           ),
           const SizedBox(height: 20),
@@ -329,7 +330,7 @@ class _ProofOfDeliveryScreenState extends State<ProofOfDeliveryScreen> {
                       height: 18,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Icon(Icons.check_circle_outline_rounded),
+                  : const Icon(LucideIcons.circleCheck),
               label: Text(_saving ? 'Saving delivery…' : 'Confirm delivery'),
               style: FilledButton.styleFrom(
                 backgroundColor: _ready

@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/constants/app_constants.dart';
 import '../../data/app_store.dart';
@@ -103,7 +104,7 @@ class _ProfileCompletionScreenState extends State<ProfileCompletionScreen> {
                     label: 'Phone number',
                     hint: '0917 123 4567',
                     controller: _phone,
-                    prefixIcon: Icons.phone_outlined,
+                    prefixIcon: LucideIcons.phone,
                     keyboardType: TextInputType.phone,
                     textInputAction: TextInputAction.next,
                     validator: _validatePhone,
@@ -113,7 +114,7 @@ class _ProfileCompletionScreenState extends State<ProfileCompletionScreen> {
                     label: 'Delivery address',
                     hint: 'House number, street, barangay',
                     controller: _address,
-                    prefixIcon: Icons.place_outlined,
+                    prefixIcon: LucideIcons.mapPin,
                     keyboardType: TextInputType.streetAddress,
                     textInputAction: TextInputAction.done,
                     validator: (value) => value == null || value.trim().isEmpty

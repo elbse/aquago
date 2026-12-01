@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../models/settings_validators.dart';
 import '../../models/station_settings.dart';
@@ -104,7 +105,7 @@ class _OperatingHoursScreenState extends State<OperatingHoursScreen> {
                     }
                   });
                 },
-                icon: const Icon(Icons.copy_all_rounded),
+                icon: const Icon(LucideIcons.copy),
                 label: const Text('Apply 7 AM–7 PM to all days'),
               ),
               const SizedBox(height: 12),

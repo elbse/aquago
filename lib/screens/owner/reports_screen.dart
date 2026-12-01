@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/text_styles.dart';
@@ -104,13 +105,13 @@ class _ReportsScreenState extends State<ReportsScreen> {
         StatGrid(
           cards: [
             StatCard(
-              icon: Icons.trending_up_rounded,
+              icon: LucideIcons.trendingUp,
               label: 'Total sales',
               value: peso(r.sales),
               delta: '+8%',
             ),
             StatCard(
-              icon: Icons.water_drop_outlined,
+              icon: LucideIcons.droplet,
               label: 'Gallons sold',
               value: '${r.gallons}',
             ),

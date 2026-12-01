@@ -1,7 +1,8 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../core/theme/app_colors.dart';
 import '../models/order.dart';
@@ -96,7 +97,7 @@ class ProofPhoto extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Icon(
-          Icons.water_drop_rounded,
+          LucideIcons.droplet,
           size: height * 0.3,
           color: AppColors.primary,
         ),

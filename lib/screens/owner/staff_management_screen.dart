@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../data/app_store.dart';
@@ -273,11 +274,11 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
   );
 
   IconData _vehicleIcon(RiderVehicleType? type) => switch (type) {
-    RiderVehicleType.motorcycle => Icons.two_wheeler_rounded,
-    RiderVehicleType.tricycle => Icons.electric_rickshaw_rounded,
-    RiderVehicleType.bicycle => Icons.pedal_bike_rounded,
-    RiderVehicleType.van => Icons.airport_shuttle_rounded,
-    RiderVehicleType.other || null => Icons.directions_car_rounded,
+    RiderVehicleType.motorcycle => LucideIcons.motorbike,
+    RiderVehicleType.tricycle => LucideIcons.busFront,
+    RiderVehicleType.bicycle => LucideIcons.bike,
+    RiderVehicleType.van => LucideIcons.van,
+    RiderVehicleType.other || null => LucideIcons.carFront,
   };
 
   Future<void> _editRider(UserProfile rider) async {
@@ -595,7 +596,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                             alignment: Alignment.centerRight,
                             child: TextButton.icon(
                               onPressed: () => _editVehicle(rider),
-                              icon: const Icon(Icons.directions_bike_outlined),
+                              icon: const Icon(LucideIcons.bike),
                               label: const Text('Edit vehicle and capacity'),
                             ),
                           ),
@@ -628,7 +629,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                                             );
                                       }
                                     },
-                              icon: const Icon(Icons.email_outlined),
+                              icon: const Icon(LucideIcons.mail),
                               label: const Text('Resend setup email'),
                             ),
                           ),
@@ -645,7 +646,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
       floatingActionButton: FloatingActionButton(
         onPressed: _addRider,
         tooltip: 'Add rider',
-        child: const Icon(Icons.person_add),
+        child: const Icon(LucideIcons.userRoundPlus),
       ),
     );
   }

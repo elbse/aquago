@@ -1,6 +1,7 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/order.dart';
 import '../core/theme/app_colors.dart';
@@ -137,7 +138,7 @@ class ProofView extends StatelessWidget {
                   height: 180,
                   width: double.infinity,
                   color: AppColors.border,
-                  child: const Icon(Icons.photo, size: 48, color: Colors.grey),
+                  child: const Icon(LucideIcons.image, size: 48, color: Colors.grey),
                 ),
         ),
         const SizedBox(height: 12),
@@ -150,7 +151,7 @@ class ProofView extends StatelessWidget {
         Row(
           children: [
             Icon(
-              proof.photoPath != null ? Icons.verified : Icons.location_off,
+              proof.photoPath != null ? LucideIcons.badgeCheck : LucideIcons.mapPinOff,
               size: 18,
               color: proof.photoPath != null ? AppColors.green : Colors.grey,
             ),

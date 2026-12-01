@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/text_styles.dart';
 import '../../core/utils/format.dart';
@@ -136,7 +137,7 @@ class OrderDetailScreen extends StatelessWidget {
                 CustomButton(
                   label: 'Report an issue',
                   isOutlined: true,
-                  icon: Icons.flag_outlined,
+                  icon: LucideIcons.flag,
                   onPressed: () => showToast(
                     context,
                     'Issue reporting arrives with the backend.',

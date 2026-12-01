@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../core/theme/app_colors.dart';
 import '../core/theme/text_styles.dart';
@@ -38,7 +39,7 @@ class SettingsRow extends StatelessWidget {
             if (value != null) Text(value!, style: context.tBody),
             trailing ??
                 const Icon(
-                  Icons.chevron_right_rounded,
+                  LucideIcons.chevronRight,
                   color: AppColors.dotInactive,
                 ),
           ],

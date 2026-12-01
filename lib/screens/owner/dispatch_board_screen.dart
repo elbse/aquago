@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/text_styles.dart';
@@ -398,9 +399,9 @@ class _LoadError extends StatelessWidget {
 }
 
 IconData _vehicleIcon(String? type) => switch (type) {
-  'motorcycle' => Icons.two_wheeler_rounded,
-  'tricycle' => Icons.electric_rickshaw_rounded,
-  'bicycle' => Icons.pedal_bike_rounded,
-  'van' => Icons.local_shipping_rounded,
-  _ => Icons.directions_car_rounded,
+  'motorcycle' => LucideIcons.motorbike,
+  'tricycle' => LucideIcons.busFront,
+  'bicycle' => LucideIcons.bike,
+  'van' => LucideIcons.truck,
+  _ => LucideIcons.carFront,
 };

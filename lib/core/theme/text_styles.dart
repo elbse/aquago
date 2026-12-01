@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 extension AppText on BuildContext {
   TextTheme get _t => Theme.of(this).textTheme;

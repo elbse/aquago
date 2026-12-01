@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_colors.dart';
@@ -23,20 +24,20 @@ const List<_OnboardingPage> _pages = [
   _OnboardingPage(
     title: 'Order water anytime, anywhere',
     body: 'Refills and new gallons from your phone, in a few taps.',
-    icon: Icons.water_drop_rounded,
-    badgeIcon: Icons.touch_app_rounded,
+    icon: LucideIcons.droplet,
+    badgeIcon: LucideIcons.pointer,
   ),
   _OnboardingPage(
     title: 'Schedule convenient deliveries',
     body: 'Pick the day and time that works for you.',
-    icon: Icons.calendar_month_rounded,
-    badgeIcon: Icons.schedule_rounded,
+    icon: LucideIcons.calendarDays,
+    badgeIcon: LucideIcons.clock,
   ),
   _OnboardingPage(
     title: 'Track your orders with ease',
     body: 'See your order move from the station to your door.',
-    icon: Icons.local_shipping_rounded,
-    badgeIcon: Icons.location_on_rounded,
+    icon: LucideIcons.truck,
+    badgeIcon: LucideIcons.mapPin,
   ),
 ];
 
@@ -217,7 +218,7 @@ class _Art extends StatelessWidget {
           const Positioned(
             bottom: 34,
             left: 14,
-            child: _Badge(icon: Icons.water_drop_rounded, small: true),
+            child: _Badge(icon: LucideIcons.droplet, small: true),
           ),
         ],
       ),

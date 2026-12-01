@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:aquago/models/customer.dart';
@@ -15,7 +15,7 @@ void main() {
         name: 'Water Refill',
         description: '5-gallon, your container',
         price: 25,
-        icon: Icons.water_drop_rounded,
+        icon: LucideIcons.droplet,
         active: true,
       );
 
@@ -51,7 +51,7 @@ void main() {
         'description': 'x',
         'price': 10,
       });
-      expect(product.icon, Icons.water_drop_rounded);
+      expect(product.icon, LucideIcons.droplet);
     });
   });
 
@@ -146,7 +146,7 @@ void main() {
         name: 'Water Refill',
         description: '5-gallon',
         price: 25,
-        icon: Icons.water_drop_rounded,
+        icon: LucideIcons.droplet,
       );
 
       final original = Order(
@@ -214,7 +214,7 @@ void main() {
         name: 'Water Refill',
         description: '5-gallon',
         price: 25,
-        icon: Icons.water_drop_rounded,
+        icon: LucideIcons.droplet,
       );
       final order = Order(
         id: 'AG-0002',

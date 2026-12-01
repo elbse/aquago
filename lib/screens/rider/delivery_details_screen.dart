@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/text_styles.dart';
@@ -65,7 +66,7 @@ class _DeliveryDetailsScreenState extends State<DeliveryDetailsScreen> {
                     IconButton.filled(
                       onPressed: () =>
                           showToast(context, 'Calling ${order.customerName}…'),
-                      icon: const Icon(Icons.phone_rounded),
+                      icon: const Icon(LucideIcons.phone),
                     ),
                   ],
                 ),
@@ -74,7 +75,7 @@ class _DeliveryDetailsScreenState extends State<DeliveryDetailsScreen> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(Icons.place_rounded, color: AppColors.primary),
+                    const Icon(LucideIcons.mapPin, color: AppColors.primary),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
@@ -127,7 +128,7 @@ class _DeliveryDetailsScreenState extends State<DeliveryDetailsScreen> {
                 CustomButton(
                   label: 'Mark as out for delivery',
                   isOutlined: true,
-                  icon: Icons.two_wheeler_rounded,
+                  icon: LucideIcons.motorbike,
                   isLoading: _working,
                   onPressed: () => _startDelivery(store, order),
                 ),
@@ -135,7 +136,7 @@ class _DeliveryDetailsScreenState extends State<DeliveryDetailsScreen> {
                 const SizedBox(height: 12),
                 CustomButton(
                   label: 'Mark as delivered',
-                  icon: Icons.check_circle_outline_rounded,
+                  icon: LucideIcons.circleCheck,
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
                       builder: (_) => ProofOfDeliveryScreen(order: order),

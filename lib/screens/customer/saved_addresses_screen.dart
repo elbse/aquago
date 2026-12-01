@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../models/saved_address.dart';
 import '../../services/address_service.dart';
@@ -220,7 +221,7 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
           : FloatingActionButton(
               onPressed: () => _addOrEdit(),
               tooltip: 'Add address',
-              child: const Icon(Icons.add),
+              child: const Icon(LucideIcons.plus),
             ),
     );
   }

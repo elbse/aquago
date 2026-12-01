@@ -1,12 +1,12 @@
-import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/constants/app_constants.dart';
 import '../../core/utils/auth_navigation.dart';
 import '../../services/auth_service.dart';
 import '../../services/user_service.dart';
-import '../../widgets/aquago_mark.dart';
+import '../../widgets/auth_layout.dart';
 import '../../widgets/custom_button.dart';
-import '../../widgets/custom_text_field.dart';
 import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -98,7 +98,7 @@ class _LoginScreenState extends State<LoginScreen> {
           controller: controller,
           decoration: const InputDecoration(
             hintText: 'name@email.com',
-            prefixIcon: Icon(Icons.mail_outline_rounded),
+            prefixIcon: Icon(LucideIcons.mail),
           ),
           keyboardType: TextInputType.emailAddress,
         ),
@@ -127,125 +127,90 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
 
-    return Scaffold(
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.screenPadding,
-            AppSpacing.xl,
-            AppSpacing.screenPadding,
-            AppSpacing.lg,
-          ),
+    return AuthLayout(
+      title: 'Welcome back',
+      subtitle: 'Log in to order water and track your deliveries.',
+      children: [
+        Form(
+          key: _formKey,
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  const AquaGoMark(size: 44),
-                  const SizedBox(width: 12),
-                  Text(AppStrings.appName, style: textTheme.titleLarge),
-                ],
-              ),
-              const SizedBox(height: 32),
-              Text('Welcome back', style: textTheme.headlineMedium),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                'Log in to order water and track your deliveries.',
-                style: textTheme.bodyMedium,
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              Form(
-                key: _formKey,
-                child: Column(
-                  children: [
-                    CustomTextField(
-                      label: 'Email address',
-                      hint: 'name@email.com',
-                      controller: _email,
-                      prefixIcon: Icons.mail_outline_rounded,
-                      keyboardType: TextInputType.emailAddress,
-                      textInputAction: TextInputAction.next,
-                      validator: (v) => (v == null || v.trim().isEmpty)
-                          ? 'Enter your email address'
-                          : null,
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    CustomTextField(
-                      label: 'Password',
-                      hint: 'Your password',
-                      controller: _password,
-                      prefixIcon: Icons.lock_outline_rounded,
-                      isPassword: true,
-                      textInputAction: TextInputAction.done,
-                      onFieldSubmitted: (_) => _submit(),
-                      validator: (v) => (v == null || v.isEmpty)
-                          ? 'Enter your password'
-                          : null,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Row(
-                children: [
-                  Checkbox(
-                    value: _remember,
-                    onChanged: (v) => setState(() => _remember = v ?? false),
-                  ),
-                  Text('Remember me', style: textTheme.bodyMedium),
-                  const Spacer(),
-                  TextButton(
-                    onPressed: _forgotPassword,
-                    child: const Text('Forgot password?'),
-                  ),
-                ],
+              AuthField(
+                label: 'Email address',
+                hint: 'name@email.com',
+                controller: _email,
+                prefixIcon: LucideIcons.mail,
+                keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
+                validator: (v) => (v == null || v.trim().isEmpty)
+                    ? 'Enter your email address'
+                    : null,
               ),
               const SizedBox(height: AppSpacing.md),
-              CustomButton(
-                label: 'Log in',
-                isLoading: _loading,
-                onPressed: _submit,
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Row(
-                children: [
-                  const Expanded(child: Divider()),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Text(
-                      'or',
-                      style: textTheme.bodyMedium?.copyWith(fontSize: 12),
-                    ),
-                  ),
-                  const Expanded(child: Divider()),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.md),
-              CustomButton(
-                label: 'Continue with Google',
-                isOutlined: true,
-                isLoading: _googleLoading,
-                onPressed: _signInWithGoogle,
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text('New to AquaGo?', style: textTheme.bodyMedium),
-                  TextButton(
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const RegisterScreen(),
-                      ),
-                    ),
-                    child: const Text('Create account'),
-                  ),
-                ],
+              AuthField(
+                label: 'Password',
+                hint: 'Your password',
+                controller: _password,
+                prefixIcon: LucideIcons.lock,
+                isPassword: true,
+                textInputAction: TextInputAction.done,
+                onFieldSubmitted: (_) => _submit(),
+                validator: (v) =>
+                    (v == null || v.isEmpty) ? 'Enter your password' : null,
               ),
             ],
           ),
         ),
-      ),
+        const SizedBox(height: AppSpacing.sm),
+        Row(
+          children: [
+            Checkbox(
+              value: _remember,
+              visualDensity: VisualDensity.compact,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(4),
+              ),
+              onChanged: (v) => setState(() => _remember = v ?? false),
+            ),
+            Text('Remember me', style: textTheme.bodyMedium),
+            const Spacer(),
+            TextButton(
+              onPressed: _forgotPassword,
+              child: const Text('Forgot password?'),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.md),
+        CustomButton(
+          label: 'Log in',
+          isLoading: _loading,
+          onPressed: _submit,
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        const AuthDivider(),
+        const SizedBox(height: AppSpacing.lg),
+        CustomButton(
+          label: 'Continue with Google',
+          isOutlined: true,
+          isLoading: _googleLoading,
+          onPressed: _signInWithGoogle,
+        ),
+        const SizedBox(height: AppSpacing.md),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text('New to AquaGo?', style: textTheme.bodyMedium),
+            TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const RegisterScreen(),
+                ),
+              ),
+              child: const Text('Create account'),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

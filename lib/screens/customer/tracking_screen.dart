@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/text_styles.dart';
@@ -98,7 +99,7 @@ class TrackingScreen extends StatelessWidget {
                       IconButton.filled(
                         onPressed: () =>
                             showToast(context, 'Calling ${order.rider}…'),
-                        icon: const Icon(Icons.phone_rounded),
+                        icon: const Icon(LucideIcons.phone),
                       ),
                     ],
                   ),
@@ -107,7 +108,7 @@ class TrackingScreen extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(Icons.place_rounded, color: AppColors.primary),
+                    const Icon(LucideIcons.mapPin, color: AppColors.primary),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(

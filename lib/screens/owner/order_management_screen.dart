@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/text_styles.dart';
 import '../../data/app_store.dart';
@@ -58,7 +59,7 @@ class _OrderManagementScreenState extends State<OrderManagementScreen> {
           IconButton(
             tooltip: 'Dispatch board',
             onPressed: widget.onOpenDispatch,
-            icon: const Icon(Icons.route_rounded),
+            icon: const Icon(LucideIcons.route),
           ),
         ],
       ),
