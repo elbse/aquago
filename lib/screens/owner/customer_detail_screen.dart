@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/text_styles.dart';
@@ -61,17 +62,17 @@ class CustomerDetailScreen extends StatelessWidget {
               StatGrid(
                 cards: [
                   StatCard(
-                    icon: Icons.receipt_long_outlined,
+                    icon: LucideIcons.receiptText,
                     label: 'Total orders',
                     value: '${customer.orders}',
                   ),
                   StatCard(
-                    icon: Icons.account_balance_wallet_outlined,
+                    icon: LucideIcons.walletCards,
                     label: 'Balance',
                     value: peso(customer.balance),
                   ),
                   StatCard(
-                    icon: Icons.water_drop_outlined,
+                    icon: LucideIcons.droplet,
                     label: 'Gallons held',
                     value: '${customer.gallons}',
                   ),
@@ -80,7 +81,7 @@ class CustomerDetailScreen extends StatelessWidget {
               CustomButton(
                 label: 'Call customer',
                 isOutlined: true,
-                icon: Icons.phone_rounded,
+                icon: LucideIcons.phone,
                 onPressed: () =>
                     showToast(context, 'Calling ${customer.name}…'),
               ),

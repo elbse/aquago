@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
@@ -81,7 +82,7 @@ class CustomerHomeScreen extends StatelessWidget {
                 child: Row(
                   children: [
                     const Icon(
-                      Icons.place_rounded,
+                      LucideIcons.mapPin,
                       size: 18,
                       color: AppColors.primary,
                     ),
@@ -94,7 +95,7 @@ class CustomerHomeScreen extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const Icon(Icons.keyboard_arrow_down_rounded, size: 20),
+                    const Icon(LucideIcons.chevronDown, size: 20),
                   ],
                 ),
               ),
@@ -117,7 +118,7 @@ class CustomerHomeScreen extends StatelessWidget {
                       right: -10,
                       top: -10,
                       child: Icon(
-                        Icons.water_drop_rounded,
+                        LucideIcons.droplet,
                         size: 110,
                         color: Color(0x2EFFFFFF),
                       ),
@@ -226,7 +227,7 @@ class CustomerHomeScreen extends StatelessWidget {
                         ),
                         const SizedBox(width: 8),
                         const Icon(
-                          Icons.add_circle_rounded,
+                          LucideIcons.circlePlus,
                           color: AppColors.primary,
                         ),
                       ],

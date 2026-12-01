@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
@@ -63,7 +64,7 @@ class RiderHomeScreen extends StatelessWidget {
                 alignment: Alignment.centerRight,
                 child: ActionChip(
                   avatar: Icon(
-                    onDuty ? Icons.check_circle : Icons.circle_outlined,
+                    onDuty ? LucideIcons.circleCheck : LucideIcons.circle,
                     size: 18,
                   ),
                   label: Text(onDuty ? 'On duty' : 'Off duty'),
@@ -88,22 +89,22 @@ class RiderHomeScreen extends StatelessWidget {
               StatGrid(
                 cards: [
                   StatCard(
-                    icon: Icons.inventory_2_outlined,
+                    icon: LucideIcons.package,
                     label: 'Assigned',
                     value: '${assigned.length}',
                   ),
                   StatCard(
-                    icon: Icons.check_circle_outline_rounded,
+                    icon: LucideIcons.circleCheck,
                     label: 'Completed today',
                     value: '${store.riderCompleted}',
                   ),
                   StatCard(
-                    icon: Icons.hourglass_bottom_rounded,
+                    icon: LucideIcons.hourglass,
                     label: 'Pending',
                     value: '$pending',
                   ),
                   StatCard(
-                    icon: Icons.payments_outlined,
+                    icon: LucideIcons.banknote,
                     label: 'Cash to collect',
                     value: peso(store.riderCashToCollect),
                   ),

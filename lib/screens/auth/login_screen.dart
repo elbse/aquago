@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/constants/app_constants.dart';
@@ -97,7 +98,7 @@ class _LoginScreenState extends State<LoginScreen> {
           controller: controller,
           decoration: const InputDecoration(
             hintText: 'name@email.com',
-            prefixIcon: Icon(Icons.mail_outline_rounded),
+            prefixIcon: Icon(LucideIcons.mail),
           ),
           keyboardType: TextInputType.emailAddress,
         ),
@@ -138,7 +139,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 label: 'Email address',
                 hint: 'name@email.com',
                 controller: _email,
-                prefixIcon: Icons.mail_outline_rounded,
+                prefixIcon: LucideIcons.mail,
                 keyboardType: TextInputType.emailAddress,
                 textInputAction: TextInputAction.next,
                 validator: (v) => (v == null || v.trim().isEmpty)
@@ -150,7 +151,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 label: 'Password',
                 hint: 'Your password',
                 controller: _password,
-                prefixIcon: Icons.lock_outline_rounded,
+                prefixIcon: LucideIcons.lock,
                 isPassword: true,
                 textInputAction: TextInputAction.done,
                 onFieldSubmitted: (_) => _submit(),

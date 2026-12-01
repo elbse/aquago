@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../widgets/bottom_nav_bar.dart';
@@ -26,14 +27,14 @@ class CustomerShell extends StatelessWidget {
         CustomerProfileScreen(),
       ],
       items: const [
-        NavItem(Icons.home_outlined, Icons.home_rounded, 'Home'),
+        NavItem(LucideIcons.house, LucideIcons.house, 'Home'),
         NavItem(
-          Icons.receipt_long_outlined,
-          Icons.receipt_long_rounded,
+          LucideIcons.receiptText,
+          LucideIcons.receiptText,
           'Orders',
         ),
-        NavItem(Icons.location_on_outlined, Icons.location_on_rounded, 'Track'),
-        NavItem(Icons.person_outline_rounded, Icons.person_rounded, 'Profile'),
+        NavItem(LucideIcons.mapPin, LucideIcons.mapPin, 'Track'),
+        NavItem(LucideIcons.userRound, LucideIcons.userRound, 'Profile'),
       ],
     );
   }

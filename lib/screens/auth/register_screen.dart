@@ -1,4 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/constants/app_constants.dart';
@@ -168,7 +169,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 label: 'Full name',
                 hint: 'Juan Dela Cruz',
                 controller: _name,
-                prefixIcon: Icons.person_outline_rounded,
+                prefixIcon: LucideIcons.userRound,
                 keyboardType: TextInputType.name,
                 textInputAction: TextInputAction.next,
                 validator: (v) => _required(v, 'Enter your full name'),
@@ -178,7 +179,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 label: 'Phone number',
                 hint: '0917 123 4567',
                 controller: _phone,
-                prefixIcon: Icons.phone_outlined,
+                prefixIcon: LucideIcons.phone,
                 keyboardType: TextInputType.phone,
                 textInputAction: TextInputAction.next,
                 validator: _validatePhone,
@@ -188,7 +189,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 label: 'Email address',
                 hint: 'name@email.com',
                 controller: _email,
-                prefixIcon: Icons.mail_outline_rounded,
+                prefixIcon: LucideIcons.mail,
                 keyboardType: TextInputType.emailAddress,
                 textInputAction: _isGoogleUser
                     ? TextInputAction.done
@@ -202,7 +203,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   label: 'Password',
                   hint: 'At least 8 characters',
                   controller: _password,
-                  prefixIcon: Icons.lock_outline_rounded,
+                  prefixIcon: LucideIcons.lock,
                   isPassword: true,
                   textInputAction: TextInputAction.next,
                   validator: _validatePassword,
@@ -212,7 +213,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   label: 'Confirm password',
                   hint: 'Re-enter your password',
                   controller: _confirm,
-                  prefixIcon: Icons.lock_outline_rounded,
+                  prefixIcon: LucideIcons.lock,
                   isPassword: true,
                   textInputAction: TextInputAction.done,
                   onFieldSubmitted: (_) => _submit(),
@@ -227,7 +228,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           Row(
             children: [
               const Icon(
-                Icons.verified_rounded,
+                LucideIcons.badgeCheck,
                 color: AppColors.success,
                 size: 16,
               ),

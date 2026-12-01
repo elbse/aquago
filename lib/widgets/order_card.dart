@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/theme/app_colors.dart';
@@ -61,7 +62,7 @@ class OrderCard extends StatelessWidget {
             Row(
               children: [
                 const Icon(
-                  Icons.person_outline_rounded,
+                  LucideIcons.userRound,
                   size: 15,
                   color: AppColors.textSecondary,
                 ),
@@ -76,7 +77,7 @@ class OrderCard extends StatelessWidget {
           Row(
             children: [
               const Icon(
-                Icons.place_outlined,
+                LucideIcons.mapPin,
                 size: 15,
                 color: AppColors.textSecondary,
               ),
@@ -103,7 +104,7 @@ class OrderCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               const Icon(
-                Icons.schedule_rounded,
+                LucideIcons.clock,
                 size: 15,
                 color: AppColors.textSecondary,
               ),

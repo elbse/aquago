@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
@@ -48,12 +49,12 @@ class DeliveryManagementScreen extends StatelessWidget {
               StatGrid(
                 cards: [
                   StatCard(
-                    icon: Icons.local_shipping_outlined,
+                    icon: LucideIcons.truck,
                     label: 'Active deliveries',
                     value: '${deliveries.length}',
                   ),
                   StatCard(
-                    icon: Icons.two_wheeler_rounded,
+                    icon: LucideIcons.motorbike,
                     label: 'Riders out',
                     value: '$ridersOut',
                   ),
@@ -90,7 +91,7 @@ class DeliveryManagementScreen extends StatelessWidget {
                             InitialsAvatar(order.rider!, size: 32)
                           else
                             const Icon(
-                              Icons.person_off_outlined,
+                              LucideIcons.userRoundX,
                               color: AppColors.textSecondary,
                             ),
                           const SizedBox(width: 8),
@@ -101,7 +102,7 @@ class DeliveryManagementScreen extends StatelessWidget {
                             ),
                           ),
                           const Icon(
-                            Icons.schedule_rounded,
+                            LucideIcons.clock,
                             size: 15,
                             color: AppColors.textSecondary,
                           ),

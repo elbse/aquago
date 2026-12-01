@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/constants/app_constants.dart';
@@ -107,8 +108,8 @@ class _CustomTextFieldState extends State<CustomTextField> {
                         tooltip: _obscure ? 'Show password' : 'Hide password',
                         icon: Icon(
                           _obscure
-                              ? Icons.visibility_outlined
-                              : Icons.visibility_off_outlined,
+                              ? LucideIcons.eye
+                              : LucideIcons.eyeOff,
                           size: 20,
                           color: widget.iconColor ?? AppColors.textSecondary,
                         ),

@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
@@ -43,10 +44,10 @@ class OwnerSettingsScreen extends StatelessWidget {
                 name: profile.displayName,
                 chips: [
                   if (profile.phone.isNotEmpty)
-                    ProfileHeaderChip(Icons.phone_outlined, profile.phone),
+                    ProfileHeaderChip(LucideIcons.phone, profile.phone),
                   if (profile.email.isNotEmpty)
                     ProfileHeaderChip(
-                      Icons.mail_outline_rounded,
+                      LucideIcons.mail,
                       profile.email,
                     ),
                 ],
@@ -75,7 +76,7 @@ class OwnerSettingsScreen extends StatelessWidget {
                             borderRadius: BorderRadius.circular(16),
                           ),
                           child: const Icon(
-                            Icons.storefront_rounded,
+                            LucideIcons.store,
                             color: Colors.white,
                           ),
                         ),
@@ -102,7 +103,7 @@ class OwnerSettingsScreen extends StatelessWidget {
                   SettingsGroup(
                     children: [
                       SettingsRow(
-                        icon: Icons.storefront_outlined,
+                        icon: LucideIcons.store,
                         title: 'Station information',
                         onTap: () => Navigator.of(context).push(
                           MaterialPageRoute<void>(
@@ -111,7 +112,7 @@ class OwnerSettingsScreen extends StatelessWidget {
                         ),
                       ),
                       SettingsRow(
-                        icon: Icons.schedule_rounded,
+                        icon: LucideIcons.clock,
                         title: 'Operating hours',
                         value: '7 AM–7 PM',
                         onTap: () => Navigator.of(context).push(
@@ -121,7 +122,7 @@ class OwnerSettingsScreen extends StatelessWidget {
                         ),
                       ),
                       SettingsRow(
-                        icon: Icons.sell_outlined,
+                        icon: LucideIcons.tag,
                         title: 'Product pricing',
                         value:
                             'Refill ${peso(station.products.isEmpty ? kProducts.first.price : station.products.first.price)}',
@@ -132,7 +133,7 @@ class OwnerSettingsScreen extends StatelessWidget {
                         ),
                       ),
                       SettingsRow(
-                        icon: Icons.local_shipping_outlined,
+                        icon: LucideIcons.truck,
                         title: 'Delivery fee settings',
                         value: peso(station.deliveryFee),
                         onTap: () => Navigator.of(context).push(
@@ -142,7 +143,7 @@ class OwnerSettingsScreen extends StatelessWidget {
                         ),
                       ),
                       SettingsRow(
-                        icon: Icons.groups_outlined,
+                        icon: LucideIcons.usersRound,
                         title: 'Staff management',
                         onTap: () => Navigator.of(context).push(
                           MaterialPageRoute<void>(
@@ -151,7 +152,7 @@ class OwnerSettingsScreen extends StatelessWidget {
                         ),
                       ),
                       SettingsRow(
-                        icon: Icons.manage_accounts_outlined,
+                        icon: LucideIcons.userRoundCog,
                         title: 'Account settings',
                         onTap: () => Navigator.of(context).push(
                           MaterialPageRoute<void>(
@@ -165,7 +166,7 @@ class OwnerSettingsScreen extends StatelessWidget {
                   CustomButton(
                     label: 'Log out',
                     isOutlined: true,
-                    icon: Icons.logout_rounded,
+                    icon: LucideIcons.logOut,
                     onPressed: () => logout(context),
                   ),
                 ],

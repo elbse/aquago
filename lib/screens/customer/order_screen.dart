@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/text_styles.dart';
@@ -244,7 +245,7 @@ class _OrderScreenState extends State<OrderScreen> {
           CustomTextField(
             label: 'Delivery address',
             controller: _address,
-            prefixIcon: Icons.place_outlined,
+            prefixIcon: LucideIcons.mapPin,
             textInputAction: TextInputAction.done,
           ),
           CheckboxListTile(

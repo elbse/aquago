@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/theme/app_colors.dart';
@@ -89,7 +90,7 @@ class AppTopBar extends StatelessWidget {
                         clipBehavior: Clip.none,
                         children: [
                           const Icon(
-                            Icons.notifications_none_rounded,
+                            LucideIcons.bell,
                             color: Colors.white,
                           ),
                           if (showUnreadBadge)

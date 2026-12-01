@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
@@ -90,12 +91,12 @@ class _GallonTrackingScreenState extends State<GallonTrackingScreen> {
                 StatGrid(
                   cards: [
                     StatCard(
-                      icon: Icons.undo_rounded,
+                      icon: LucideIcons.undo2,
                       label: 'Returned today',
                       value: '${store.returnedToday}',
                     ),
                     StatCard(
-                      icon: Icons.warning_amber_rounded,
+                      icon: LucideIcons.triangleAlert,
                       label: 'Not yet returned',
                       value: '${store.notReturned}',
                     ),

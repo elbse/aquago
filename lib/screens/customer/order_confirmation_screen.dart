@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
@@ -36,7 +37,7 @@ class OrderConfirmationScreen extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
-                  Icons.check_circle_rounded,
+                  LucideIcons.circleCheck,
                   size: 56,
                   color: AppColors.success,
                 ),
@@ -77,7 +78,7 @@ class OrderConfirmationScreen extends StatelessWidget {
             AppCard(
               child: Row(
                 children: [
-                  const Icon(Icons.schedule_rounded, color: AppColors.primary),
+                  const Icon(LucideIcons.clock, color: AppColors.primary),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -94,7 +95,7 @@ class OrderConfirmationScreen extends StatelessWidget {
             const SizedBox(height: 8),
             CustomButton(
               label: 'Track order',
-              icon: Icons.location_on_outlined,
+              icon: LucideIcons.mapPin,
               onPressed: () => _backToShell(context, 2),
             ),
             const SizedBox(height: 12),

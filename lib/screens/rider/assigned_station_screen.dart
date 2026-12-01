@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
@@ -62,7 +63,7 @@ class AssignedStationScreen extends StatelessWidget {
                               const SnackBar(content: Text('Phone copied')),
                             );
                           },
-                          icon: const Icon(Icons.copy_rounded),
+                          icon: const Icon(LucideIcons.copy),
                         ),
                       ],
                     ),

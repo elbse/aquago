@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../widgets/bottom_nav_bar.dart';
@@ -36,19 +37,19 @@ class OwnerShell extends StatelessWidget {
         ),
       ),
       items: const [
-        NavItem(Icons.dashboard_outlined, Icons.dashboard_rounded, 'Dashboard'),
+        NavItem(LucideIcons.layoutDashboard, LucideIcons.layoutDashboard, 'Dashboard'),
         NavItem(
-          Icons.receipt_long_outlined,
-          Icons.receipt_long_rounded,
+          LucideIcons.receiptText,
+          LucideIcons.receiptText,
           'Orders',
         ),
         NavItem(
-          Icons.people_outline_rounded,
-          Icons.people_rounded,
+          LucideIcons.usersRound,
+          LucideIcons.usersRound,
           'Customers',
         ),
-        NavItem(Icons.bar_chart_outlined, Icons.bar_chart_rounded, 'Reports'),
-        NavItem(Icons.settings_outlined, Icons.settings_rounded, 'Profile'),
+        NavItem(LucideIcons.chartNoAxesColumn, LucideIcons.chartColumn, 'Reports'),
+        NavItem(LucideIcons.settings, LucideIcons.settings, 'Profile'),
       ],
     );
   }

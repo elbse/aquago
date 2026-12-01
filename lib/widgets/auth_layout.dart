@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/constants/app_constants.dart';
@@ -70,7 +71,7 @@ class AuthLayout extends StatelessWidget {
                         top: 4,
                         child: IconButton(
                           onPressed: () => Navigator.of(context).maybePop(),
-                          icon: const Icon(Icons.arrow_back_ios_new_rounded),
+                          icon: const Icon(LucideIcons.arrowLeft),
                           iconSize: 20,
                         ),
                       ),
@@ -266,8 +267,8 @@ class _AuthFieldState extends State<AuthField> {
                     onPressed: () => setState(() => _obscure = !_obscure),
                     icon: Icon(
                       _obscure
-                          ? Icons.visibility_off_outlined
-                          : Icons.visibility_outlined,
+                          ? LucideIcons.eyeOff
+                          : LucideIcons.eye,
                       size: 20,
                       color: muted,
                     ),

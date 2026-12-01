@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/theme/app_colors.dart';
@@ -35,8 +36,8 @@ class ChoiceTile extends StatelessWidget {
         children: [
           Icon(
             selected
-                ? Icons.radio_button_checked_rounded
-                : Icons.radio_button_unchecked_rounded,
+                ? LucideIcons.circleDot
+                : LucideIcons.circle,
             color: selected ? AppColors.primary : AppColors.dotInactive,
             size: 22,
           ),

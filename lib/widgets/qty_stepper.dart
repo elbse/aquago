@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/theme/app_colors.dart';
@@ -23,7 +24,7 @@ class QtyStepper extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         _StepButton(
-          icon: Icons.remove_rounded,
+          icon: LucideIcons.minus,
           filled: false,
           onTap: value > min ? () => onChanged(value - 1) : null,
         ),
@@ -36,7 +37,7 @@ class QtyStepper extends StatelessWidget {
           ),
         ),
         _StepButton(
-          icon: Icons.add_rounded,
+          icon: LucideIcons.plus,
           filled: true,
           onTap: value < max ? () => onChanged(value + 1) : null,
         ),

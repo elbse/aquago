@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
@@ -72,23 +73,23 @@ class OwnerDashboardScreen extends StatelessWidget {
               StatGrid(
                 cards: [
                   StatCard(
-                    icon: Icons.payments_outlined,
+                    icon: LucideIcons.banknote,
                     label: 'Sales today',
                     value: peso(store.salesToday),
                     delta: '+12%',
                   ),
                   StatCard(
-                    icon: Icons.receipt_long_outlined,
+                    icon: LucideIcons.receiptText,
                     label: 'Orders today',
                     value: '${store.ordersToday}',
                   ),
                   StatCard(
-                    icon: Icons.hourglass_bottom_rounded,
+                    icon: LucideIcons.hourglass,
                     label: 'Pending',
                     value: '${store.pendingCount}',
                   ),
                   StatCard(
-                    icon: Icons.check_circle_outline_rounded,
+                    icon: LucideIcons.circleCheck,
                     label: 'Delivered',
                     value: '${store.deliveredToday}',
                   ),
@@ -98,12 +99,12 @@ class OwnerDashboardScreen extends StatelessWidget {
               Row(
                 children: [
                   _QuickAction(
-                    icon: Icons.receipt_long_rounded,
+                    icon: LucideIcons.receiptText,
                     label: 'Orders',
                     onTap: () => RoleShell.of(context)?.goTo(1),
                   ),
                   _QuickAction(
-                    icon: Icons.local_shipping_rounded,
+                    icon: LucideIcons.truck,
                     label: 'Deliveries',
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
@@ -112,7 +113,7 @@ class OwnerDashboardScreen extends StatelessWidget {
                     ),
                   ),
                   _QuickAction(
-                    icon: Icons.water_drop_rounded,
+                    icon: LucideIcons.droplet,
                     label: 'Gallons',
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
@@ -121,12 +122,12 @@ class OwnerDashboardScreen extends StatelessWidget {
                     ),
                   ),
                   _QuickAction(
-                    icon: Icons.people_rounded,
+                    icon: LucideIcons.usersRound,
                     label: 'Customers',
                     onTap: () => RoleShell.of(context)?.goTo(2),
                   ),
                   _QuickAction(
-                    icon: Icons.route_rounded,
+                    icon: LucideIcons.route,
                     label: 'Dispatch',
                     badgeCount: waitingCount,
                     onTap: () => Navigator.of(context).push(

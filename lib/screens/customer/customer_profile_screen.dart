@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/utils/navigation.dart';
@@ -39,9 +40,9 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
               name: name,
               chips: [
                 if (phone.isNotEmpty)
-                  ProfileHeaderChip(Icons.phone_outlined, phone),
+                  ProfileHeaderChip(LucideIcons.phone, phone),
                 if (email.isNotEmpty)
-                  ProfileHeaderChip(Icons.mail_outline_rounded, email),
+                  ProfileHeaderChip(LucideIcons.mail, email),
               ],
             ),
             Padding(
@@ -51,7 +52,7 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
                   SettingsGroup(
                     children: [
                       SettingsRow(
-                        icon: Icons.place_outlined,
+                        icon: LucideIcons.mapPin,
                         title: 'Saved addresses',
                         onTap: () => Navigator.of(context).push(
                           MaterialPageRoute<void>(
@@ -60,7 +61,7 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
                         ),
                       ),
                       SettingsRow(
-                        icon: Icons.account_balance_wallet_outlined,
+                        icon: LucideIcons.walletCards,
                         title: 'Payment preferences',
                         value: profile?.defaultPayment == 'gcash'
                             ? 'GCash'
@@ -72,7 +73,7 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
                         ),
                       ),
                       SettingsRow(
-                        icon: Icons.manage_accounts_outlined,
+                        icon: LucideIcons.userRoundCog,
                         title: 'Account settings',
                         onTap: () => Navigator.of(context).push(
                           MaterialPageRoute<void>(
@@ -81,7 +82,7 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
                         ),
                       ),
                       SettingsRow(
-                        icon: Icons.notifications_none_rounded,
+                        icon: LucideIcons.bell,
                         title: 'Notifications',
                         onTap: () => Navigator.of(context).push(
                           MaterialPageRoute<void>(
@@ -95,7 +96,7 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
                   CustomButton(
                     label: 'Log out',
                     isOutlined: true,
-                    icon: Icons.logout_rounded,
+                    icon: LucideIcons.logOut,
                     onPressed: () => logout(context),
                   ),
                 ],

@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/theme/app_colors.dart';
@@ -71,7 +72,7 @@ class _OrderActionsState extends State<OrderActions> {
       actions.add(
         _SmallButton(
           label: order.riderId == null ? 'Assign rider' : 'Change rider',
-          icon: Icons.person_add_alt_1_rounded,
+          icon: LucideIcons.userPlus,
           enabled: !_working,
           onPressed: _pickRider,
         ),
@@ -331,11 +332,11 @@ class _RiderSuggestionTile extends StatelessWidget {
 }
 
 IconData _vehicleIcon(String? type) => switch (type) {
-  'motorcycle' => Icons.two_wheeler_rounded,
-  'tricycle' => Icons.electric_rickshaw_rounded,
-  'bicycle' => Icons.pedal_bike_rounded,
-  'van' => Icons.local_shipping_rounded,
-  _ => Icons.directions_car_rounded,
+  'motorcycle' => LucideIcons.motorbike,
+  'tricycle' => LucideIcons.busFront,
+  'bicycle' => LucideIcons.bike,
+  'van' => LucideIcons.truck,
+  _ => LucideIcons.carFront,
 };
 
 class CustomerCancelOrderButton extends StatefulWidget {
@@ -373,7 +374,7 @@ class _CustomerCancelOrderButtonState extends State<CustomerCancelOrderButton> {
                 height: 18,
                 child: CircularProgressIndicator(strokeWidth: 2),
               )
-            : const Icon(Icons.cancel_outlined, size: 18),
+            : const Icon(LucideIcons.circleX, size: 18),
         label: const Text('Cancel order'),
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.error,

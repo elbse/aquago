@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/utils/navigation.dart';
@@ -35,13 +36,13 @@ class RiderProfileScreen extends StatelessWidget {
               name: name,
               chips: [
                 const ProfileHeaderChip(
-                  Icons.delivery_dining_rounded,
+                  LucideIcons.motorbike,
                   'Delivery rider',
                 ),
                 if (phone.isNotEmpty)
-                  ProfileHeaderChip(Icons.phone_outlined, phone),
+                  ProfileHeaderChip(LucideIcons.phone, phone),
                 if (email.isNotEmpty)
-                  ProfileHeaderChip(Icons.mail_outline_rounded, email),
+                  ProfileHeaderChip(LucideIcons.mail, email),
               ],
             ),
             Padding(
@@ -51,7 +52,7 @@ class RiderProfileScreen extends StatelessWidget {
                   SettingsGroup(
                     children: [
                       SettingsRow(
-                        icon: Icons.storefront_outlined,
+                        icon: LucideIcons.store,
                         title: 'Assigned station',
                         value: StationSettingsService.instance.settings.name,
                         onTap: () => Navigator.of(context).push(
@@ -61,7 +62,7 @@ class RiderProfileScreen extends StatelessWidget {
                         ),
                       ),
                       SettingsRow(
-                        icon: Icons.phone_outlined,
+                        icon: LucideIcons.phone,
                         title: 'Contact details',
                         onTap: () => Navigator.of(context).push(
                           MaterialPageRoute<void>(
@@ -70,7 +71,7 @@ class RiderProfileScreen extends StatelessWidget {
                         ),
                       ),
                       SettingsRow(
-                        icon: Icons.manage_accounts_outlined,
+                        icon: LucideIcons.userRoundCog,
                         title: 'Account settings',
                         onTap: () => Navigator.of(context).push(
                           MaterialPageRoute<void>(
@@ -84,7 +85,7 @@ class RiderProfileScreen extends StatelessWidget {
                   CustomButton(
                     label: 'Log out',
                     isOutlined: true,
-                    icon: Icons.logout_rounded,
+                    icon: LucideIcons.logOut,
                     onPressed: () => logout(context),
                   ),
                 ],

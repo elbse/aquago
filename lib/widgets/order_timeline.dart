@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/theme/app_colors.dart';
@@ -121,7 +122,7 @@ class _Dot extends StatelessWidget {
           color: AppColors.success,
           shape: BoxShape.circle,
         ),
-        child: const Icon(Icons.check_rounded, size: 16, color: Colors.white),
+        child: const Icon(LucideIcons.check, size: 16, color: Colors.white),
       );
     }
     return Container(
@@ -137,7 +138,7 @@ class _Dot extends StatelessWidget {
       ),
       child: current
           ? const Icon(
-              Icons.local_shipping_rounded,
+              LucideIcons.truck,
               size: 13,
               color: AppColors.primary,
             )

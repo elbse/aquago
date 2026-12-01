@@ -25,27 +25,12 @@ class StatCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Icon(icon, size: 20, color: AppColors.primary),
-              if (delta != null)
-                Text(
-                  delta!,
-                  style: const TextStyle(
-                    color: AppColors.success,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 10),
           SizedBox(
-            height: 40,
+            height: 36,
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Icon(icon, size: 20, color: AppColors.primary),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     label,
@@ -54,22 +39,30 @@ class StatCard extends StatelessWidget {
                     style: context.tBody,
                   ),
                 ),
-                const SizedBox(width: 8),
-                Flexible(
-                  child: SizedBox(
-                    height: 40,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.topRight,
-                      child: Text(
-                        value,
-                        textAlign: TextAlign.right,
-                        style: context.tHeading,
-                      ),
+                if (delta != null)
+                  Text(
+                    delta!,
+                    style: const TextStyle(
+                      color: AppColors.success,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                ),
               ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 32,
+            width: double.infinity,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: Text(
+                value,
+                textAlign: TextAlign.right,
+                style: context.tHeading,
+              ),
             ),
           ),
         ],

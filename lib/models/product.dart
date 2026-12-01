@@ -1,11 +1,12 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Lookup table: Firestore string key -> IconData.
 /// Add an entry here whenever a new icon is used for a product.
 const Map<String, IconData> kIconLookup = {
-  'water_drop': Icons.water_drop_rounded,
-  'inventory': Icons.inventory_2_rounded,
-  'local_drink': Icons.local_drink_rounded,
+  'water_drop': LucideIcons.droplet,
+  'inventory': LucideIcons.package,
+  'local_drink': LucideIcons.cupSoda,
 };
 
 /// Reverse lookup: IconData -> Firestore key.
@@ -49,7 +50,7 @@ class Product {
     price: (json['price'] as num?)?.toInt() ?? 0,
     icon:
         kIconLookup[(json['icon'] as String?) ?? ''] ??
-        Icons.water_drop_rounded,
+        LucideIcons.droplet,
     active: (json['active'] as bool?) ?? true,
   );
 
@@ -77,21 +78,21 @@ const List<Product> kProducts = [
     name: 'Water Refill',
     description: '5-gallon, your container',
     price: 25,
-    icon: Icons.water_drop_rounded,
+    icon: LucideIcons.droplet,
   ),
   Product(
     id: 'new_container',
     name: 'New 5-gallon container',
     description: 'Container with water',
     price: 180,
-    icon: Icons.inventory_2_rounded,
+    icon: LucideIcons.package,
   ),
   Product(
     id: 'refill_bundle',
     name: 'Refill + container',
     description: 'Best for new customers',
     price: 200,
-    icon: Icons.local_drink_rounded,
+    icon: LucideIcons.cupSoda,
   ),
 ];
 
