@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'app_colors.dart';
+import 'text_styles.dart';
 
 class AppTheme {
   AppTheme._();
@@ -43,6 +44,7 @@ extension AquaComponents on ThemeData {
       appBarTheme: appBarTheme.copyWith(
         backgroundColor: AppColors.background,
         surfaceTintColor: Colors.transparent,
+        titleTextStyle: pageTitleStyle(textTheme),
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: AppColors.surface,

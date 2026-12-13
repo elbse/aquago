@@ -201,6 +201,7 @@ class _OrderScreenState extends State<OrderScreen> {
           address: _address.text,
           latitude: _deliveryPin?.latitude,
           longitude: _deliveryPin?.longitude,
+          makeDefault: true,
         );
       } catch (error) {
         if (!mounted) return;

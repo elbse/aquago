@@ -34,6 +34,22 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
     }
   }
 
+  Future<void> _setDefault(String uid, SavedAddress address) async {
+    if (address.isDefault) return;
+    try {
+      await AddressService.instance.setDefault(uid, address.id);
+      if (!mounted) return;
+      showNotification(
+        context,
+        'Orders now go to "${address.label}".',
+        title: 'Delivery address changed',
+      );
+    } catch (error) {
+      if (!mounted) return;
+      showNotification(context, error.toString(), title: 'Could not change');
+    }
+  }
+
   Future<void> _delete(SavedAddress address) async {
     final confirmed = await showConfirmDialog(
       context,
@@ -97,8 +113,7 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
                       ),
                     for (final address in addresses)
                       AppCard(
-                        onTap: () =>
-                            AddressService.instance.setDefault(uid, address.id),
+                        onTap: () => _setDefault(uid, address),
                         child: Row(
                           children: [
                             Container(

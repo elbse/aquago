@@ -49,7 +49,7 @@ class PageTitle extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(title, style: context.tBig.copyWith(fontSize: 24)),
+          Flexible(child: Text(title, style: context.tPageTitle)),
           ?trailing,
         ],
       ),

@@ -128,7 +128,6 @@ class TrackingScreen extends StatelessWidget {
                 const SectionHeader('Delivery address'),
                 AppCard(
                   child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Container(
                         width: 40,

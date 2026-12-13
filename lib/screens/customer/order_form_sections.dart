@@ -278,7 +278,12 @@ class OrderAddressCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  Text('Save this address', style: context.tBody),
+                  Expanded(
+                    child: Text(
+                      'Save as my delivery address',
+                      style: context.tBody,
+                    ),
+                  ),
                 ],
               ),
             ),

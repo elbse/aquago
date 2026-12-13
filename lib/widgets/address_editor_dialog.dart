@@ -22,6 +22,9 @@ class _AddressEditorDialogState extends State<AddressEditorDialog> {
   );
   late String _label = widget.existing?.label ?? 'Home';
   LatLng? _pin;
+
+  /// New addresses become the delivery address unless unticked.
+  late bool _makeDefault = widget.existing == null;
   bool _saving = false;
   String? _error;
 
@@ -73,6 +76,7 @@ class _AddressEditorDialogState extends State<AddressEditorDialog> {
           address: address,
           latitude: _pin?.latitude,
           longitude: _pin?.longitude,
+          makeDefault: _makeDefault,
         );
       } else {
         await AddressService.instance.update(
@@ -86,6 +90,7 @@ class _AddressEditorDialogState extends State<AddressEditorDialog> {
             latitude: _pin?.latitude,
             longitude: _pin?.longitude,
           ),
+          makeDefault: _makeDefault,
         );
       }
       if (mounted) Navigator.of(context).pop(true);
@@ -129,6 +134,17 @@ class _AddressEditorDialogState extends State<AddressEditorDialog> {
             icon: const Icon(Icons.location_on),
             label: Text(_pin == null ? 'Set pin' : 'Pin added'),
           ),
+          if (existing?.isDefault != true)
+            CheckboxListTile(
+              value: _makeDefault,
+              onChanged: _saving
+                  ? null
+                  : (value) => setState(() => _makeDefault = value ?? false),
+              title: const Text('Use as my delivery address'),
+              controlAffinity: ListTileControlAffinity.leading,
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+            ),
           if (_error != null) ...[
             const SizedBox(height: 8),
             Text(
