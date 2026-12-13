@@ -1,0 +1,772 @@
+// AquaGo Firestore rules (proposed, not deployed).
+//
+// MIGRATION NOTE: container tracking
+// ──────────────────────────────────
+// Existing documents keep working before and after these rules deploy:
+//   customers/{uid}: `heldContainers` is read with a fallback to the legacy
+//     `gallons` field (here and in the app), and every write computes the new
+//     value from that fallback, so a legacy document is migrated on its first
+//     delivery or adjustment without losing its count. `gallons` is no longer
+//     written and can be dropped later.
+//   stats/station: the owner runs the one-time setup in Gallon tracking
+//     ("Record opening balance"). In one transaction it writes
+//     `heldContainers` on every customer that lacks it, recomputes
+//     `withCustomers` as the sum of held containers, sets `totalContainers`,
+//     defaults `soldTotal`/`lostTotal` to 0, writes the opening adjustment,
+//     stores `openingAdjustmentId`, and deletes the stored `returnedToday`,
+//     `notReturned`, `lastResetDate` and `heldContainersMigrated` (returned
+//     today, available and overdue are now derived).
+//   orders: orders delivered before container tracking have no
+//     `containerOption` and are never recomputed. An undelivered order placed
+//     before it gets its option snapshotted once, at delivery.
+//   orders (items): new orders store `items` (one line per product: index,
+//     quantity, price, containerMode) plus the totals `quantity`,
+//     `refillQuantity` and `sellQuantity`. Single-product orders placed before
+//     this have none of these: the app reads them as one item, and delivery
+//     treats them as all refill unless their option is 'buy'.
+//   orders (empty pickup): `kind: 'pickup'` with `pickupQuantity` empties to
+//     collect, no items, no container option, and the station's
+//     `pickupFee` (default 20, as in the app) as its delivery fee.
+//   settings/station: `pickupFee` is optional; it defaults to 20.
+//   GCash QR payment: settings/gcash holds the station's QR image (base64
+//     `qrData`), `accountName` and `accountNumber`; owner writes it under the
+//     existing settings rule. Orders gain `paymentStatus` (absent = unpaid,
+//     then submitted / verified / rejected) and `gcashReference`. Customers
+//     send the reference; only the owner can mark it verified or rejected.
+// Deploy order: ship the app, deploy these rules, then record the opening
+// balance. No step needs a Cloud Function or a console edit.
+
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function role() {
+      return signedIn()
+          ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role
+          : null;
+    }
+
+    function isOwner() {
+      return signedIn() && role() == 'owner';
+    }
+
+    function isRider() {
+      return signedIn() && role() == 'rider';
+    }
+
+    function orderPath(orderId) {
+      return /databases/$(database)/documents/orders/$(orderId);
+    }
+
+    function customerPath(customerUid) {
+      return /databases/$(database)/documents/customers/$(customerUid);
+    }
+
+    function stationPath() {
+      return /databases/$(database)/documents/stats/station;
+    }
+
+    // Keys a write changes: every key on create, the diff on update.
+    function changedKeys() {
+      return resource == null
+          ? request.resource.data.keys()
+          : request.resource.data.diff(resource.data).affectedKeys();
+    }
+
+    // The stored document before this write, or an empty map.
+    function current() {
+      return resource == null ? {} : resource.data;
+    }
+
+    function onlyRiderDeliveryFieldsChanged() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+        'status',
+        'timeline',
+        'proof',
+        'containerOption',
+        'riderLocation',
+        'riderLatitude',
+        'riderLongitude'
+      ]);
+    }
+
+    function validProofForCurrentPayment() {
+      return request.resource.data.proof.hasPhoto == true
+          && request.resource.data.proof.receivedBy is string
+          && request.resource.data.proof.receivedBy.trim().size() > 0
+          && (
+            request.resource.data.payment != 'cash'
+            || request.resource.data.proof.cashCollected == true
+          )
+          && request.resource.data.proof.gallonsReturned is number
+          && request.resource.data.proof.gallonsReturned >= 0;
+    }
+
+    // Refill containers on an order (own or borrow, per its option).
+    // Single-product orders from before item lists are all refill unless
+    // their option is 'buy'.
+    function refillQuantityOf(order, option) {
+      return 'refillQuantity' in order
+          ? order.refillQuantity
+          : (option == 'buy' ? 0 : order.quantity);
+    }
+
+    // The container effect recorded in the proof matches the order's items,
+    // its option and the counts the rider entered. Sold containers are fixed
+    // by the order; the rider enters refill containers handed over and, for
+    // station containers, the empties taken back.
+    // An empty pickup only takes station containers back; the customer's
+    // own rule keeps their count from going below zero.
+    function validPickupProof() {
+      let p = request.resource.data.proof;
+      return !('containerOption' in request.resource.data)
+          && p.containersDelivered == 0
+          && p.containersSold == 0
+          && p.soldDelta == 0
+          && p.emptiesCollected is int
+          && p.emptiesCollected >= 0
+          && p.gallonsReturned == p.emptiesCollected
+          && p.heldDelta == -p.emptiesCollected;
+    }
+
+    function validContainerProof() {
+      return resource.data.get('kind', 'delivery') == 'pickup'
+          ? validPickupProof()
+          : validDeliveryProof();
+    }
+
+    function validDeliveryProof() {
+      let order = request.resource.data;
+      let p = order.proof;
+      let option = order.get('containerOption', '');
+      let refill = refillQuantityOf(resource.data, option);
+      let sold = resource.data.get('sellQuantity', resource.data.quantity - refill);
+      let borrowing = option == 'borrow' && refill > 0;
+      return option in ['own', 'borrow', 'buy']
+          // The option chosen at order time never changes; orders placed
+          // before tracking get theirs snapshotted here, once.
+          && (!('containerOption' in resource.data)
+              || resource.data.containerOption == option)
+          && (option == 'buy') == (refill == 0)
+          && p.containersSold is int
+          && p.containersSold == sold
+          && p.containersDelivered is int
+          && (refill == 0
+              ? p.containersDelivered == 0
+              : (p.containersDelivered >= 1 && p.containersDelivered <= refill))
+          && p.emptiesCollected is int
+          && p.emptiesCollected >= 0
+          && p.gallonsReturned == p.emptiesCollected
+          && p.heldDelta is int
+          && p.soldDelta is int
+          && p.soldDelta == p.containersSold
+          && (borrowing
+              ? p.heldDelta == p.containersDelivered - p.emptiesCollected
+              : (p.emptiesCollected == 0 && p.heldDelta == 0));
+    }
+
+    // The customer and station documents were written in the same
+    // transaction as the delivery (their own rules check the arithmetic).
+    function deliveryCountsWritten(orderId) {
+      return getAfter(customerPath(resource.data.customerUid)).data
+              .get('lastDeliveredOrderId', '') == orderId
+          && getAfter(stationPath()).data
+              .get('lastDeliveredOrderId', '') == orderId;
+    }
+
+    // A rider is completing `orderId` in this very write: the order goes
+    // from outForDelivery to delivered, so the counts can't be replayed.
+    function riderCompletingNow(orderId) {
+      let before = get(orderPath(orderId)).data;
+      let after = getAfter(orderPath(orderId)).data;
+      return isRider()
+          && before.status == 'outForDelivery'
+          && after.status == 'delivered'
+          && after.riderUid == request.auth.uid;
+    }
+
+    match /users/{uid} {
+      // A normal signed-in user can read profiles. Addressed profiles are
+      // otherwise updated only through the rules below.
+      allow read: if signedIn();
+
+      // Self-registration is allowed only for customers.
+      allow create: if signedIn()
+          && request.auth.uid == uid
+          && request.resource.data.role == 'customer';
+
+      // Owners may create rider accounts, but never other roles.
+      allow create: if isOwner()
+          && request.resource.data.role == 'rider';
+
+      // A user may update their own profile but may never change role or
+      // active status.
+      allow update: if signedIn()
+          && request.auth.uid == uid
+          && role() != 'rider'
+          && request.resource.data.role == resource.data.role
+          && request.resource.data.get('active', true)
+              == resource.data.get('active', true);
+
+      // Owners may maintain rider identity, vehicle details, and capacity.
+      allow update: if isOwner()
+          && resource.data.role == 'rider'
+          && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly([
+                'name',
+                'phone',
+                'active',
+                'vehicleType',
+                'vehicleLabel',
+                'plateNumber',
+                'capacityGallons'
+              ]);
+
+      // Riders may edit their own contact and vehicle details, never capacity.
+      allow update: if isRider()
+          && request.auth.uid == uid
+          && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly([
+                'onDuty',
+                'phone',
+                'vehicleType',
+                'vehicleLabel',
+                'plateNumber',
+                'emergencyContactName',
+                'emergencyContactPhone'
+              ]);
+
+      // Customer saved addresses are private to their owner.
+      match /addresses/{addressId} {
+        allow read, write: if signedIn() && request.auth.uid == uid;
+      }
+    }
+
+    // Station settings are public to signed-in app users, but only owners
+    // may create or update them.
+    match /settings/{document} {
+      allow read: if signedIn();
+      allow write: if isOwner()
+          && (
+            !('containerOverdueDays' in request.resource.data)
+            || (request.resource.data.containerOverdueDays is int
+                && request.resource.data.containerOverdueDays >= 1
+                && request.resource.data.containerOverdueDays <= 365)
+          )
+          && (
+            !('pickupFee' in request.resource.data)
+            || (request.resource.data.pickupFee is int
+                && request.resource.data.pickupFee >= 0
+                && request.resource.data.pickupFee <= 1000)
+          );
+    }
+
+    // ── Order items ───────────────────────────────────────────────────────
+    // An order has one to three lines, one per product (index 0-2).
+
+    // The station's container setting for a product; settings written before
+    // container tracking default to refill for the plain refill (index 0)
+    // and sell for the others, as the app does.
+    function stationModeFor(index) {
+      let settings = get(/databases/$(database)/documents/settings/station).data;
+      let products = settings.get('products', []);
+      let fallback = index == 0 ? 'refill' : 'sell';
+      return products.size() > index
+          ? products[index].get('containerMode', fallback)
+          : fallback;
+    }
+
+    function validItem(item) {
+      return item is map
+          && item.keys().hasOnly(['productIndex', 'quantity', 'unitPrice', 'containerMode'])
+          && item.productIndex is int
+          && item.productIndex >= 0
+          && item.productIndex <= 2
+          && item.quantity is int
+          && item.quantity >= 1
+          && item.unitPrice is number
+          && item.unitPrice >= 0
+          && item.containerMode == stationModeFor(item.productIndex);
+    }
+
+    // Line i's quantity when its container mode is [mode], else 0.
+    function lineQuantity(items, i, mode) {
+      return items.size() > i && items[i].containerMode == mode
+          ? items[i].quantity
+          : 0;
+    }
+
+    // Line i's product, or a value no other line can have.
+    function lineProduct(items, i) {
+      return items.size() > i ? items[i].productIndex : -1 - i;
+    }
+
+    function validItems(order) {
+      let items = order.items;
+      let refill = lineQuantity(items, 0, 'refill')
+          + lineQuantity(items, 1, 'refill')
+          + lineQuantity(items, 2, 'refill');
+      let sell = lineQuantity(items, 0, 'sell')
+          + lineQuantity(items, 1, 'sell')
+          + lineQuantity(items, 2, 'sell');
+      return items is list
+          && items.size() >= 1
+          && items.size() <= 3
+          && validItem(items[0])
+          && (items.size() < 2 || validItem(items[1]))
+          && (items.size() < 3 || validItem(items[2]))
+          && lineProduct(items, 0) != lineProduct(items, 1)
+          && lineProduct(items, 0) != lineProduct(items, 2)
+          && lineProduct(items, 1) != lineProduct(items, 2)
+          && order.productIndex == items[0].productIndex
+          && order.unitPrice == items[0].unitPrice
+          && order.refillQuantity == refill
+          && order.sellQuantity == sell
+          && order.quantity == refill + sell
+          // The option covers the refill lines; with none, it is 'buy'.
+          && (refill > 0
+              ? order.containerOption in ['own', 'borrow']
+              : order.containerOption == 'buy');
+    }
+
+    match /orders/{orderId} {
+      allow read: if signedIn();
+
+      // Customers may create their own pending orders using a price snapshot.
+      allow create: if isOwner()
+          || (
+            signedIn()
+            && role() == 'customer'
+            && request.resource.data.customerUid == request.auth.uid
+            && request.resource.data.status == 'pending'
+            && request.resource.data.id == orderId
+            // Optional precise delivery pin.
+            && (request.resource.data.get('deliveryLocation', null) == null
+                || request.resource.data.deliveryLocation is latlng)
+            && request.resource.data.deliveryFee is number
+            && !('proof' in request.resource.data)
+            // Payment status starts unpaid; only later updates set it.
+            && !('paymentStatus' in request.resource.data)
+            && !('gcashReference' in request.resource.data)
+            && (validPickupRequest(request.resource.data)
+                || validDeliveryOrder(request.resource.data))
+          );
+
+      // A water order: product lines, totals and a container option.
+      function validDeliveryOrder(order) {
+        return order.get('kind', 'delivery') == 'delivery'
+            && validItems(order)
+            && order.keys().hasAll([
+              'customerUid',
+              'customerName',
+              'phone',
+              'address',
+              'items',
+              'productIndex',
+              'quantity',
+              'refillQuantity',
+              'sellQuantity',
+              'unitPrice',
+              'deliveryFee',
+              'payment',
+              'schedule',
+              'createdAt',
+              'status',
+              'timeline',
+              'containerOption'
+            ]);
+      }
+
+      // An empty pickup: no lines, at most what the customer holds, and the
+      // station's pickup fee.
+      function validPickupRequest(order) {
+        let customer = get(customerPath(order.customerUid)).data;
+        let held = customer.get('heldContainers', customer.get('gallons', 0));
+        let settings = get(/databases/$(database)/documents/settings/station).data;
+        return order.get('kind', '') == 'pickup'
+            && order.items == []
+            && order.quantity == 0
+            && order.refillQuantity == 0
+            && order.sellQuantity == 0
+            && order.pickupQuantity is int
+            && order.pickupQuantity >= 1
+            && order.pickupQuantity <= held
+            && order.deliveryFee == settings.get('pickupFee', 20)
+            && !('containerOption' in order)
+            && order.keys().hasAll([
+              'customerUid',
+              'customerName',
+              'phone',
+              'address',
+              'kind',
+              'pickupQuantity',
+              'deliveryFee',
+              'payment',
+              'schedule',
+              'createdAt',
+              'status',
+              'timeline'
+            ]);
+      }
+
+      // Customers may cancel only their own pending order.
+      allow update: if signedIn()
+          && role() == 'customer'
+          && resource.data.customerUid == request.auth.uid
+          && resource.data.status == 'pending'
+          && request.resource.data.status == 'cancelled'
+          && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['status', 'timeline']);
+
+      // Customers send the GCash reference number for their own order,
+      // again if needed, until the owner verifies it.
+      allow update: if signedIn()
+          && role() == 'customer'
+          && resource.data.customerUid == request.auth.uid
+          && resource.data.payment == 'gcash'
+          && resource.data.status != 'cancelled'
+          && resource.data.get('paymentStatus', 'unpaid') != 'verified'
+          && request.resource.data.paymentStatus == 'submitted'
+          && request.resource.data.gcashReference is string
+          && request.resource.data.gcashReference.matches('^[0-9]{8,20}$')
+          && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['paymentStatus', 'gcashReference', 'paymentSubmittedAt']);
+
+      // Owners confirm or reject a sent GCash payment.
+      allow update: if isOwner()
+          && resource.data.payment == 'gcash'
+          && resource.data.get('paymentStatus', 'unpaid') == 'submitted'
+          && request.resource.data.paymentStatus in ['verified', 'rejected']
+          && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['paymentStatus', 'paymentReviewedAt']);
+
+      // Assigned riders may only start or complete their own deliveries.
+      allow update: if isRider()
+          && resource.data.riderUid == request.auth.uid
+          && (
+            (
+              resource.data.status == 'preparing'
+              && request.resource.data.status == 'outForDelivery'
+              && request.resource.data.diff(resource.data).affectedKeys()
+                  .hasOnly(['status', 'timeline'])
+            )
+            || (
+              resource.data.status == 'outForDelivery'
+              && request.resource.data.status == 'delivered'
+              && validProofForCurrentPayment()
+              && validContainerProof()
+              && deliveryCountsWritten(orderId)
+            )
+          )
+          && onlyRiderDeliveryFieldsChanged();
+
+      // Owners control order lifecycle transitions.
+      allow update: if isOwner()
+          && (
+            (
+              resource.data.status == 'pending'
+              && (
+                request.resource.data.status == 'accepted'
+                || request.resource.data.status == 'cancelled'
+              )
+            )
+            || (
+              resource.data.status == 'accepted'
+              && (
+                request.resource.data.status == 'preparing'
+                || request.resource.data.status == 'cancelled'
+              )
+            )
+            || (
+              resource.data.status == 'preparing'
+              && request.resource.data.status == 'cancelled'
+            )
+          )
+          && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['status', 'timeline']);
+
+      // Owners may assign a rider in an eligible state. Assignment does not
+      // alter status or customer/price data.
+      allow update: if isOwner()
+          && (resource.data.status == 'accepted'
+              || resource.data.status == 'preparing')
+          && request.resource.data.status == resource.data.status
+          && request.resource.data.riderUid is string
+          && get(/databases/$(database)/documents/users/$(request.resource.data.riderUid)).data.role == 'rider'
+          && get(/databases/$(database)/documents/users/$(request.resource.data.riderUid)).data.get('active', true) == true
+          && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['riderUid', 'rider']);
+    }
+
+    // Live rider locations are isolated from order listeners.
+    match /liveLocations/{orderId} {
+      function liveOrder() {
+        return get(orderPath(orderId)).data;
+      }
+
+      allow read: if signedIn()
+          && (isOwner()
+              || liveOrder().customerUid == request.auth.uid
+              || liveOrder().riderUid == request.auth.uid);
+      allow create, update: if isRider()
+          && liveOrder().riderUid == request.auth.uid
+          && liveOrder().status == 'outForDelivery'
+          && request.resource.data.riderUid == request.auth.uid
+          && request.resource.data.location is latlng
+          && request.resource.data.keys().hasOnly([
+            'riderUid',
+            'location',
+            'updatedAt',
+            'accuracy'
+          ]);
+      allow delete: if isOwner()
+          || (isRider()
+              && liveOrder().riderUid == request.auth.uid);
+    }
+
+    match /proofs/{orderId} {
+      function orderBefore() {
+        return get(orderPath(orderId)).data;
+      }
+
+      function orderAfter() {
+        return getAfter(orderPath(orderId)).data;
+      }
+
+      allow read: if signedIn()
+          && (
+            isOwner()
+            || orderBefore().customerUid == request.auth.uid
+            || orderBefore().riderUid == request.auth.uid
+          );
+
+      // Proof photos are stored separately from order documents. A rider can
+      // write only the proof for an order they are delivering.
+      allow create: if isRider()
+          && orderBefore().status == 'outForDelivery'
+          && orderAfter().status == 'delivered'
+          && orderAfter().riderUid == request.auth.uid
+          && request.resource.data.orderId == orderId
+          && request.resource.data.data is string
+          && request.resource.data.data.size() < 1000000;
+
+      allow update, delete: if false;
+    }
+
+    match /counters/{counterId} {
+      allow read: if signedIn()
+          && counterId == 'orders'
+          && role() == 'customer';
+      allow create: if signedIn()
+          && counterId == 'orders'
+          && role() == 'customer'
+          && request.resource.data.next == 2;
+      allow update: if signedIn()
+          && counterId == 'orders'
+          && role() == 'customer'
+          && request.resource.data.next is number
+          && request.resource.data.next == resource.data.next + 1
+          && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['next']);
+      allow delete: if false;
+    }
+
+    match /customers/{customerUid} {
+      // Rider delivery write: exact container arithmetic against the order
+      // being completed in the same transaction.
+      function validRiderDelivery() {
+        let orderId = request.resource.data.lastDeliveredOrderId;
+        let order = getAfter(orderPath(orderId)).data;
+        let before = current();
+        let after = request.resource.data;
+        return riderCompletingNow(orderId)
+            && order.customerUid == customerUid
+            // A pickup is not counted as an order.
+            && after.orders == before.get('orders', 0)
+                + (order.get('kind', 'delivery') == 'pickup' ? 0 : 1)
+            && after.heldContainers
+                == before.get('heldContainers', before.get('gallons', 0))
+                    + order.proof.heldDelta
+            && after.heldContainers >= 0
+            && after.ownContainers
+                == before.get('ownContainers', 0) + order.proof.soldDelta
+            && (!('lastContainerAt' in changedKeys())
+                || after.lastContainerAt is timestamp)
+            && changedKeys().hasOnly([
+              'orders',
+              'heldContainers',
+              'ownContainers',
+              'lastContainerAt',
+              'lastDeliveredOrderId'
+            ]);
+      }
+
+      // A customer's own document starts with zero counts.
+      function validSelfCreate() {
+        let data = request.resource.data;
+        return request.auth.uid == customerUid
+            && role() == 'customer'
+            && data.get('orders', 0) == 0
+            && data.get('balance', 0) == 0
+            && data.get('gallons', 0) == 0
+            && data.get('heldContainers', 0) == 0
+            && data.get('ownContainers', 0) == 0;
+      }
+
+      // Riders read the customer they deliver to (held containers).
+      allow read: if signedIn()
+          && (isOwner() || isRider() || request.auth.uid == customerUid);
+      allow create: if isOwner()
+          || (signedIn() && validSelfCreate())
+          || validRiderDelivery();
+      allow update: if isOwner()
+          || (
+            signedIn()
+            && request.auth.uid == customerUid
+            && request.resource.data.diff(resource.data).affectedKeys()
+                .hasOnly(['name', 'phone', 'address'])
+          )
+          || validRiderDelivery();
+      allow delete: if isOwner();
+    }
+
+    match /stats/{statId} {
+      // Rider delivery write: station totals move by the order's effect.
+      function validRiderDelivery() {
+        let orderId = request.resource.data.lastDeliveredOrderId;
+        let order = getAfter(orderPath(orderId)).data;
+        let before = current();
+        let after = request.resource.data;
+        return statId == 'station'
+            && riderCompletingNow(orderId)
+            && after.withCustomers
+                == before.get('withCustomers', 0) + order.proof.heldDelta
+            && after.totalContainers
+                == before.get('totalContainers', 0) - order.proof.soldDelta
+            && after.soldTotal
+                == before.get('soldTotal', 0) + order.proof.soldDelta
+            && changedKeys().hasOnly([
+              'withCustomers',
+              'totalContainers',
+              'soldTotal',
+              'lastDeliveredOrderId'
+            ]);
+      }
+
+      // Riders read station totals inside the delivery transaction.
+      allow read: if signedIn() && (isOwner() || isRider());
+      // Owners write totals through adjustments and the opening setup.
+      allow create, update: if isOwner() || validRiderDelivery();
+      allow delete: if false;
+    }
+
+    // Owner audit trail: immutable, owner only, a reason is required, and
+    // the recorded effect must match the type, the quantity, and the
+    // station/customer documents written in the same transaction.
+    match /containerAdjustments/{adjustmentId} {
+      function validEffect(a) {
+        let q = a.quantity;
+        return (
+            a.type == 'opening'
+            && a.customerId == null
+            && a.heldDelta == 0
+            && a.lostDelta == 0
+          )
+          || (
+            a.type == 'purchase'
+            && a.customerId == null
+            && a.heldDelta == 0
+            && a.totalDelta == q
+            && a.lostDelta == 0
+          )
+          || (
+            (a.type == 'loss' || a.type == 'damage')
+            && a.customerId is string
+            && a.heldDelta == -q
+            && a.totalDelta == -q
+            && a.lostDelta == q
+          )
+          || (
+            a.type == 'return'
+            && a.customerId is string
+            && a.heldDelta == -q
+            && a.totalDelta == 0
+            && a.lostDelta == 0
+          )
+          || (
+            a.type == 'correction'
+            && a.lostDelta == 0
+            && (
+              (a.customerId is string
+                && (a.heldDelta == q || a.heldDelta == -q)
+                && a.totalDelta == 0)
+              || (a.customerId == null
+                && a.heldDelta == 0
+                && (a.totalDelta == q || a.totalDelta == -q))
+            )
+          );
+      }
+
+      function validStation(a) {
+        let before = exists(stationPath()) ? get(stationPath()).data : {};
+        let after = getAfter(stationPath()).data;
+        return a.type == 'opening'
+            // Once: no opening yet, and this one becomes it.
+            ? (!('openingAdjustmentId' in before)
+                && after.openingAdjustmentId == adjustmentId
+                && after.totalContainers == a.quantity
+                && a.totalDelta == a.quantity - before.get('totalContainers', 0)
+                && after.totalContainers >= after.withCustomers)
+            : (after.totalContainers
+                    == before.get('totalContainers', 0) + a.totalDelta
+                && after.withCustomers
+                    == before.get('withCustomers', 0) + a.heldDelta
+                && after.lostTotal
+                    == before.get('lostTotal', 0) + a.lostDelta);
+      }
+
+      function validCustomer(customerUid, heldDelta) {
+        let before = get(customerPath(customerUid)).data;
+        let after = getAfter(customerPath(customerUid)).data;
+        return after.heldContainers
+                == before.get('heldContainers', before.get('gallons', 0))
+                    + heldDelta
+            && after.heldContainers >= 0;
+      }
+
+      allow read: if isOwner();
+      allow create: if isOwner()
+          && request.resource.data.keys().hasOnly([
+            'type',
+            'quantity',
+            'heldDelta',
+            'totalDelta',
+            'lostDelta',
+            'customerId',
+            'customerName',
+            'reason',
+            'createdBy',
+            'createdByName',
+            'createdAt'
+          ])
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.createdAt is timestamp
+          && request.resource.data.reason is string
+          && request.resource.data.reason.trim().size() > 0
+          && request.resource.data.quantity is int
+          && request.resource.data.quantity >= 1
+          && validEffect(request.resource.data)
+          && validStation(request.resource.data)
+          && (request.resource.data.customerId == null
+              || validCustomer(
+                request.resource.data.customerId,
+                request.resource.data.heldDelta
+              ));
+      allow update, delete: if false;
+    }
+  }
+}

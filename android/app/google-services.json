@@ -1,0 +1,54 @@
+{
+  "project_info": {
+    "project_number": "680357573738",
+    "project_id": "aquago-4ecf7",
+    "storage_bucket": "aquago-4ecf7.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:680357573738:android:fcc4b93298867959278613",
+        "android_client_info": {
+          "package_name": "com.example.aquago"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "680357573738-io9tv5nir4fr40lrs2u9ot3t9c9hjbtq.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.aquago",
+            "certificate_hash": "f1b252e9adf3942ceab94d1b4b1c706aa9aaa56a"
+          }
+        },
+        {
+          "client_id": "680357573738-1lqhtp88r42ehvo0s7ecng8nfh950vsr.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDeAzP2ckEmx7iIMOxqwa9hL3Q3Kx1KAD4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "680357573738-1lqhtp88r42ehvo0s7ecng8nfh950vsr.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "680357573738-3jps1b8ee96jear6a4a3vga7gca5a9l1.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.aquago"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
