@@ -1,10 +1,14 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../core/utils/format.dart';
+import '../../core/utils/navigation.dart';
 import '../../core/utils/notification_dialog.dart';
 import '../../models/container_ledger.dart';
 import '../../models/product.dart';
@@ -13,9 +17,11 @@ import '../../models/station_settings.dart';
 import '../../services/station_settings_service.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/app_dialog.dart';
+import '../../widgets/product_image.dart';
 
 /// Owner screen for what customers can order: each product's price, whether
 /// it is offered, and whether the container is refilled or sold with it.
+/// The owner can also add products and archive the ones they stop selling.
 class ProductPricingScreen extends StatefulWidget {
   const ProductPricingScreen({super.key});
   @override
@@ -57,27 +63,72 @@ class _ProductPricingScreenState extends State<ProductPricingScreen> {
 
   int? _priceAt(int i) => int.tryParse(_controllers[i].text.trim());
 
-  bool get _dirty {
-    final saved = _saved;
-    for (var i = 0; i < _products.length; i++) {
-      if (i >= saved.length) return true;
-      if (_products[i].available != saved[i].available ||
-          _products[i].containerMode != saved[i].containerMode ||
-          _priceAt(i) != saved[i].price) {
-        return true;
-      }
-    }
-    return false;
-  }
+  String _encode(List<StationProduct> products) =>
+      jsonEncode([for (final product in products) product.toJson()]);
+
+  bool get _dirty => _encode([
+    for (var i = 0; i < _products.length; i++)
+      _products[i].copyWith(price: _priceAt(i) ?? -1),
+  ]) != _encode(_saved);
+
+  int get _activeCount => _products.where((p) => !p.archived).length;
 
   void _update(int i, {bool? available, ContainerMode? mode}) {
     setState(() {
-      _products[i] = StationProduct(
-        price: _products[i].price,
-        available: available ?? _products[i].available,
-        containerMode: mode ?? _products[i].containerMode,
+      _products[i] = _products[i].copyWith(
+        available: available,
+        containerMode: mode,
       );
     });
+  }
+
+  Future<void> _archive(int i) async {
+    final name = _products[i].toProduct(i).name;
+    if (_activeCount <= 1) {
+      showNotification(
+        context,
+        'Add another product first. The station needs at least one.',
+        title: 'Cannot archive $name',
+      );
+      return;
+    }
+    final ok = await showConfirmDialog(
+      context,
+      title: 'Archive $name?',
+      message:
+          'Customers can no longer order it. Past orders still show it, and '
+          'you can restore it later.',
+      confirmLabel: 'Archive',
+      tone: DialogTone.error,
+      destructive: true,
+    );
+    if (!ok || !mounted) return;
+    setState(() {
+      _errors.remove(i);
+      _products[i] = _products[i].copyWith(archived: true);
+    });
+  }
+
+  void _restore(int i) => setState(() {
+    _products[i] = _products[i].copyWith(archived: false);
+  });
+
+  Future<void> _add() async {
+    final product = await showModalBottomSheet<StationProduct>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (_) => const _AddProductSheet(),
+    );
+    if (product == null || !mounted) return;
+    setState(() {
+      _products.add(product);
+      _controllers.add(TextEditingController(text: product.price.toString()));
+    });
+    showToast(context, '${product.name} added. Tap Save to publish it.');
   }
 
   Future<void> _save() async {
@@ -89,19 +140,13 @@ class _ProductPricingScreenState extends State<ProductPricingScreen> {
         _errors[i] = 'Enter a price from ₱1 to ₱10,000';
         continue;
       }
-      next.add(
-        StationProduct(
-          price: price,
-          available: _products[i].available,
-          containerMode: _products[i].containerMode,
-        ),
-      );
+      next.add(_products[i].copyWith(price: price));
     }
     if (_errors.isNotEmpty) {
       setState(() {});
       return;
     }
-    if (next.every((product) => !product.available)) {
+    if (next.every((product) => !product.isOffered)) {
       final ok = await showConfirmDialog(
         context,
         title: 'Hide every product?',
@@ -119,8 +164,8 @@ class _ProductPricingScreenState extends State<ProductPricingScreen> {
       if (!mounted) return;
       showNotification(
         context,
-        'Customers see the new prices on their next order.',
-        title: 'Product pricing saved',
+        'Customers see the changes on their next order.',
+        title: 'Products saved',
         tone: DialogTone.success,
       );
     } catch (error) {
@@ -188,17 +233,40 @@ class _ProductPricingScreenState extends State<ProductPricingScreen> {
                     children: [
                       const _IntroCard(),
                       const SizedBox(height: 16),
-                      for (var i = 0; i < kProducts.length && i < _products.length; i++)
-                        _ProductEditor(
-                          product: kProducts[i],
-                          settings: _products[i],
-                          controller: _controllers[i],
-                          error: _errors[i],
-                          onPriceChanged: () => setState(() => _errors.remove(i)),
-                          onAvailableChanged: (value) =>
-                              _update(i, available: value),
-                          onModeChanged: (mode) => _update(i, mode: mode),
+                      for (var i = 0; i < _products.length; i++)
+                        if (!_products[i].archived)
+                          _ProductEditor(
+                            product: _products[i].toProduct(i),
+                            settings: _products[i],
+                            controller: _controllers[i],
+                            error: _errors[i],
+                            onPriceChanged: () =>
+                                setState(() => _errors.remove(i)),
+                            onAvailableChanged: (value) =>
+                                _update(i, available: value),
+                            onModeChanged: (mode) => _update(i, mode: mode),
+                            onArchive: () => _archive(i),
+                          ),
+                      _AddProductButton(
+                        full: _products.length >= kMaxProducts,
+                        onAdd: _add,
+                      ),
+                      if (_products.any((p) => p.archived)) ...[
+                        const SizedBox(height: 24),
+                        Text('Archived products', style: context.tTitle),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Hidden from customers. Past orders still show them.',
+                          style: context.tBody.copyWith(fontSize: 12),
                         ),
+                        const SizedBox(height: 10),
+                        for (var i = 0; i < _products.length; i++)
+                          if (_products[i].archived)
+                            _ArchivedProductRow(
+                              product: _products[i].toProduct(i),
+                              onRestore: () => _restore(i),
+                            ),
+                      ],
                     ],
                   ),
             bottomNavigationBar: AnimatedSwitcher(
@@ -268,6 +336,10 @@ class _IntroCard extends StatelessWidget {
             'Container: whether the customer keeps a new container or only '
             'gets water.',
           ),
+          line(
+            LucideIcons.archive,
+            'Archive: stop selling a product for good. Past orders keep it.',
+          ),
         ],
       ),
     );
@@ -283,6 +355,7 @@ class _ProductEditor extends StatelessWidget {
     required this.onPriceChanged,
     required this.onAvailableChanged,
     required this.onModeChanged,
+    required this.onArchive,
   });
 
   final Product product;
@@ -292,6 +365,7 @@ class _ProductEditor extends StatelessWidget {
   final VoidCallback onPriceChanged;
   final ValueChanged<bool> onAvailableChanged;
   final ValueChanged<ContainerMode> onModeChanged;
+  final VoidCallback onArchive;
 
   @override
   Widget build(BuildContext context) {
@@ -305,18 +379,7 @@ class _ProductEditor extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(
-                  color: offered ? AppColors.primaryLight : AppColors.background,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Icon(
-                  product.icon,
-                  color: offered ? AppColors.primary : AppColors.dotInactive,
-                ),
-              ),
+              ProductImage(product: product, size: 56, dimmed: !offered),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -440,7 +503,298 @@ class _ProductEditor extends StatelessWidget {
               ],
             ),
           ),
+          const SizedBox(height: 4),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: onArchive,
+              icon: const Icon(LucideIcons.archive, size: 16),
+              label: const Text('Archive'),
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.textSecondary,
+              ),
+            ),
+          ),
         ],
+      ),
+    );
+  }
+}
+
+class _AddProductButton extends StatelessWidget {
+  const _AddProductButton({required this.full, required this.onAdd});
+
+  final bool full;
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        OutlinedButton.icon(
+          onPressed: full ? null : onAdd,
+          icon: const Icon(LucideIcons.plus, size: 18),
+          label: const Text('Add product'),
+          style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
+        ),
+        if (full)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              'The station can have up to $kMaxProducts products, archived '
+              'ones included.',
+              style: context.tBody.copyWith(fontSize: 12),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _ArchivedProductRow extends StatelessWidget {
+  const _ArchivedProductRow({required this.product, required this.onRestore});
+
+  final Product product;
+  final VoidCallback onRestore;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(12),
+      child: Row(
+        children: [
+          ProductImage(product: product, size: 44, dimmed: true),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(product.name, style: context.tTitle.copyWith(fontSize: 14)),
+                Text(
+                  peso(product.price),
+                  style: context.tBody.copyWith(fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+          TextButton.icon(
+            onPressed: onRestore,
+            icon: const Icon(LucideIcons.archiveRestore, size: 16),
+            label: const Text('Restore'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Collects a new product's photo, name, description, price and container
+/// setting. Returns the product, or null when cancelled.
+class _AddProductSheet extends StatefulWidget {
+  const _AddProductSheet();
+
+  @override
+  State<_AddProductSheet> createState() => _AddProductSheetState();
+}
+
+class _AddProductSheetState extends State<_AddProductSheet> {
+  final _name = TextEditingController();
+  final _description = TextEditingController();
+  final _price = TextEditingController();
+  final _picker = ImagePicker();
+  ContainerMode _mode = ContainerMode.refill;
+  Uint8List? _photo;
+  String? _nameError;
+  String? _priceError;
+  String? _photoError;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _description.dispose();
+    _price.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickPhoto() async {
+    try {
+      final file = await _picker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 320,
+        maxHeight: 320,
+        imageQuality: 70,
+      );
+      if (file == null) return;
+      final bytes = await file.readAsBytes();
+      setState(() {
+        if (bytes.length > kMaxProductPhotoBytes) {
+          _photoError = 'This photo is too large. Choose a smaller one.';
+        } else {
+          _photo = bytes;
+          _photoError = null;
+        }
+      });
+    } on PlatformException {
+      setState(() => _photoError = 'Could not open your photos.');
+    }
+  }
+
+  void _submit() {
+    final name = _name.text.trim();
+    final price = int.tryParse(_price.text.trim());
+    setState(() {
+      _nameError = name.isEmpty ? 'Enter a product name' : null;
+      _priceError = price == null || !isValidPrice(price)
+          ? 'Enter a price from ₱1 to ₱10,000'
+          : null;
+    });
+    if (_nameError != null || _priceError != null) return;
+    Navigator.of(context).pop(
+      StationProduct(
+        id: 'custom_${DateTime.now().millisecondsSinceEpoch}',
+        name: name,
+        description: _description.text.trim(),
+        price: price!,
+        available: true,
+        containerMode: _mode,
+        photo: _photo,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final preview = Product(
+      name: _name.text.trim().isEmpty ? 'New product' : _name.text.trim(),
+      description: '',
+      price: 0,
+      icon: LucideIcons.droplet,
+      photo: _photo,
+    );
+    return Padding(
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
+      child: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('Add product', style: context.tTitle.copyWith(fontSize: 18)),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  ProductImage(product: preview, size: 72),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        OutlinedButton.icon(
+                          onPressed: _pickPhoto,
+                          icon: const Icon(LucideIcons.imagePlus, size: 18),
+                          label: Text(
+                            _photo == null ? 'Add photo' : 'Change photo',
+                          ),
+                        ),
+                        Text(
+                          _photoError ?? 'Optional. Customers see it when ordering.',
+                          style: context.tBody.copyWith(
+                            fontSize: 12,
+                            color: _photoError == null
+                                ? AppColors.textSecondary
+                                : AppColors.errorText,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              const FormSectionLabel('Name'),
+              TextField(
+                controller: _name,
+                textCapitalization: TextCapitalization.sentences,
+                inputFormatters: [LengthLimitingTextInputFormatter(40)],
+                onChanged: (_) => setState(() => _nameError = null),
+                decoration: InputDecoration(
+                  hintText: 'For example, 3-gallon slim refill',
+                  errorText: _nameError,
+                ),
+              ),
+              const SizedBox(height: 12),
+              const FormSectionLabel('Description'),
+              TextField(
+                controller: _description,
+                textCapitalization: TextCapitalization.sentences,
+                inputFormatters: [LengthLimitingTextInputFormatter(60)],
+                decoration: const InputDecoration(hintText: 'Optional'),
+              ),
+              const SizedBox(height: 12),
+              const FormSectionLabel('Price'),
+              TextField(
+                controller: _price,
+                keyboardType: TextInputType.number,
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(5),
+                ],
+                onChanged: (_) => setState(() => _priceError = null),
+                decoration: InputDecoration(
+                  prefixText: '₱ ',
+                  suffixText: 'each',
+                  errorText: _priceError,
+                ),
+              ),
+              const SizedBox(height: 12),
+              const FormSectionLabel('Container'),
+              _ModeOption(
+                icon: LucideIcons.droplet,
+                title: 'Water only (refill)',
+                description: 'The customer uses their own or a station container.',
+                selected: _mode == ContainerMode.refill,
+                onTap: () => setState(() => _mode = ContainerMode.refill),
+              ),
+              const SizedBox(height: 8),
+              _ModeOption(
+                icon: LucideIcons.packagePlus,
+                title: 'Includes a new container',
+                description: 'The customer keeps the container.',
+                selected: _mode == ContainerMode.sell,
+                onTap: () => setState(() => _mode = ContainerMode.sell),
+              ),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 48),
+                      ),
+                      child: const Text('Cancel'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: _submit,
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(0, 48),
+                      ),
+                      child: const Text('Add product'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

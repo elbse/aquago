@@ -9,6 +9,7 @@ import '../models/container_ledger.dart';
 import '../models/customer.dart';
 import '../models/order.dart';
 import '../models/order_lifecycle.dart';
+import '../models/product.dart';
 import '../models/settings_validators.dart';
 import '../models/user_profile.dart';
 import '../models/user_role.dart';
@@ -143,6 +144,14 @@ class OrderRepository {
     }
     if (items.isEmpty || items.any((item) => item.quantity < 1)) {
       throw const LifecycleException('Add at least one product.');
+    }
+    if (items.length > kMaxOrderLines) {
+      throw const LifecycleException(
+        'An order can have up to $kMaxOrderLines different products.',
+      );
+    }
+    if (items.any((item) => item.productIndex < 0)) {
+      throw const LifecycleException('A product in this order is not sold.');
     }
     if (items.map((item) => item.productIndex).toSet().length != items.length) {
       throw const LifecycleException('Each product can be added once.');

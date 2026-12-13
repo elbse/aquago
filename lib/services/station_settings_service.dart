@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
+import '../models/product.dart';
 import '../models/station_settings.dart';
 
 class StationSettingsService extends ChangeNotifier {
@@ -25,6 +26,7 @@ class StationSettingsService extends ChangeNotifier {
         .listen(
           (snapshot) {
             settings = StationSettings.fromJson(snapshot.data());
+            ProductCatalog.update(settings.catalog);
             loading = false;
             error = null;
             notifyListeners();

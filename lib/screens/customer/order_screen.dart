@@ -17,6 +17,7 @@ import '../../services/gcash_settings_service.dart';
 import '../../services/station_settings_service.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/choice_tile.dart';
+import '../../widgets/product_image.dart';
 import '../../widgets/qty_stepper.dart';
 import '../../widgets/section_header.dart';
 import 'order_form_sections.dart';
@@ -81,9 +82,7 @@ class _OrderScreenState extends State<OrderScreen> {
         }
       }
     } else if (widget.initialProduct != null) {
-      final index = kProducts.indexWhere(
-        (p) => p.id == widget.initialProduct!.id,
-      );
+      final index = ProductCatalog.indexOf(widget.initialProduct!);
       if (index >= 0) {
         _cart[index] = widget.initialQty.clamp(1, _maxPerProduct);
       }
@@ -99,22 +98,24 @@ class _OrderScreenState extends State<OrderScreen> {
   // ── Cart ───────────────────────────────────────────────────────────────
 
   bool _isAvailable(int index) =>
-      index < _settings.products.length && _settings.products[index].available;
+      index < _settings.products.length && _settings.products[index].isOffered;
+
+  Product _product(int index) => ProductCatalog.at(index);
 
   int _price(int index) => index < _settings.products.length
       ? _settings.products[index].price
-      : kProducts[index].price;
+      : _product(index).price;
 
   ContainerMode _mode(int index) => index < _settings.products.length
       ? _settings.products[index].containerMode
-      : OrderItem.defaultContainerModeFor(kProducts[index]);
+      : OrderItem.defaultContainerModeFor(_product(index));
 
   /// Cart lines for products the station still offers.
   List<OrderItem> get _items => [
     for (final entry in _cart.entries)
       if (_isAvailable(entry.key))
         OrderItem(
-          product: kProducts[entry.key].copyWith(price: _price(entry.key)),
+          product: _product(entry.key).copyWith(price: _price(entry.key)),
           quantity: entry.value,
           unitPrice: _price(entry.key),
           containerMode: _mode(entry.key),
@@ -143,13 +144,24 @@ class _OrderScreenState extends State<OrderScreen> {
     heldContainers: AppStore.instance.myHeldContainers,
   );
 
-  void _setQty(int index, int qty) => setState(() {
-    if (qty <= 0) {
-      _cart.remove(index);
-    } else {
-      _cart[index] = qty;
+  void _setQty(int index, int qty) {
+    if (qty > 0 &&
+        !_cart.containsKey(index) &&
+        _items.length >= kMaxOrderLines) {
+      showToast(
+        context,
+        'An order can have up to $kMaxOrderLines different products.',
+      );
+      return;
     }
-  });
+    setState(() {
+      if (qty <= 0) {
+        _cart.remove(index);
+      } else {
+        _cart[index] = qty;
+      }
+    });
+  }
 
   // ── Schedule ───────────────────────────────────────────────────────
 
@@ -258,10 +270,10 @@ class _OrderScreenState extends State<OrderScreen> {
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
         children: [
           const SectionHeader('Products'),
-          for (var i = 0; i < kProducts.length; i++)
+          for (var i = 0; i < _settings.products.length; i++)
             if (_isAvailable(i))
               _ProductCard(
-                product: kProducts[i],
+                product: _product(i),
                 price: _price(i),
                 includesContainer: _mode(i) == ContainerMode.sell,
                 quantity: _cart[i] ?? 0,
@@ -414,15 +426,7 @@ class _ProductCard extends StatelessWidget {
       borderColor: added ? AppColors.primary : AppColors.border,
       child: Row(
         children: [
-          Container(
-            width: 46,
-            height: 46,
-            decoration: BoxDecoration(
-              color: added ? AppColors.surface : AppColors.primaryLight,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Icon(product.icon, color: AppColors.primary),
-          ),
+          ProductImage(product: product, size: 56),
           const SizedBox(width: 12),
           Expanded(
             child: Column(

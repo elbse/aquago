@@ -6,6 +6,7 @@ import '../../core/theme/text_styles.dart';
 import '../../core/utils/format.dart';
 import '../../data/app_store.dart';
 import '../../models/container_ledger.dart';
+import '../../models/sales_report.dart';
 import '../../services/station_settings_service.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/filter_bar.dart';
@@ -16,101 +17,10 @@ const _muted = AppColors.textSecondary;
 const _good = AppColors.success;
 const _bad = AppColors.error;
 
-class _Report {
-  const _Report({
-    required this.heading,
-    required this.unit,
-    required this.previous,
-    required this.sales,
-    required this.gallons,
-    required this.cash,
-    required this.gcash,
-    required this.completed,
-    required this.cancelled,
-    required this.chartTitle,
-    required this.values,
-    required this.labels,
-    required this.fullLabels,
-  });
-
-  final String heading; // "Total sales today"
-  final String unit; // "hour", "day", "week"
-  final String previous; // "yesterday", "last week"
-  final int sales;
-  final int gallons;
-  final int cash;
-  final int gcash;
-  final int completed;
-  final int cancelled;
-  final String chartTitle;
-  final List<int> values;
-  final List<String> labels; // short labels under each bar
-  final List<String> fullLabels; // readable names for the insights
-
-  int get peakIndex => values.indexOf(values.reduce((a, b) => a > b ? a : b));
-  int get lowIndex => values.indexOf(values.reduce((a, b) => a < b ? a : b));
-  int get peak => values[peakIndex];
-  int get low => values[lowIndex];
-  int get average => (values.reduce((a, b) => a + b) / values.length).round();
-}
-
-// Sample report data. Replace with real queries when a backend exists.
-const List<_Report> _reports = [
-  _Report(
-    heading: 'Total sales today',
-    unit: 'hour',
-    previous: 'yesterday',
-    sales: 8450,
-    gallons: 312,
-    cash: 5915,
-    gcash: 2535,
-    completed: 38,
-    cancelled: 1,
-    chartTitle: 'Sales today',
-    values: [650, 1100, 1950, 1400, 2150, 1200],
-    labels: ['8AM', '10AM', '12PM', '2PM', '4PM', '6PM'],
-    fullLabels: ['8 AM', '10 AM', '12 PM', '2 PM', '4 PM', '6 PM'],
-  ),
-  _Report(
-    heading: 'Total sales this week',
-    unit: 'day',
-    previous: 'last week',
-    sales: 52300,
-    gallons: 1980,
-    cash: 36610,
-    gcash: 15690,
-    completed: 312,
-    cancelled: 8,
-    chartTitle: 'Sales this week',
-    values: [7400, 7900, 6700, 8300, 7600, 8450, 5950],
-    labels: ['M', 'T', 'W', 'T', 'F', 'S', 'S'],
-    fullLabels: [
-      'Monday',
-      'Tuesday',
-      'Wednesday',
-      'Thursday',
-      'Friday',
-      'Saturday',
-      'Sunday',
-    ],
-  ),
-  _Report(
-    heading: 'Total sales this month',
-    unit: 'week',
-    previous: 'last month',
-    sales: 221400,
-    gallons: 8350,
-    cash: 154980,
-    gcash: 66420,
-    completed: 1310,
-    cancelled: 29,
-    chartTitle: 'Sales this month',
-    values: [52100, 56800, 59000, 53500],
-    labels: ['Wk 1', 'Wk 2', 'Wk 3', 'Wk 4'],
-    fullLabels: ['Week 1', 'Week 2', 'Week 3', 'Week 4'],
-  ),
-];
-
+/// Owner's sales report, computed live from the station's orders.
+///
+/// The owner's order listener holds the 300 most recent orders, which
+/// covers the current and previous month for a small station.
 class ReportsScreen extends StatefulWidget {
   const ReportsScreen({super.key});
 
@@ -123,10 +33,22 @@ class _ReportsScreenState extends State<ReportsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final r = _reports[_period];
-    final cashPct = (r.cash / r.sales * 100).round();
-    final avgOrder = (r.sales / r.completed).round();
-    final done = r.completed / (r.completed + r.cancelled);
+    return ListenableBuilder(
+      listenable: AppStore.instance,
+      builder: (context, _) {
+        final r = SalesReport.fromOrders(
+          AppStore.instance.orders,
+          ReportPeriod.values[_period],
+          DateTime.now(),
+        );
+        return _buildReport(context, r);
+      },
+    );
+  }
+
+  Widget _buildReport(BuildContext context, SalesReport r) {
+    final change = r.changePercent;
+    final done = r.completionRate;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
@@ -149,8 +71,13 @@ class _ReportsScreenState extends State<ReportsScreen> {
         Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            _DeltaPill(text: '+8% vs ${r.previous}'),
-            const SizedBox(width: 10),
+            if (change != null) ...[
+              _DeltaPill(
+                text: '${change >= 0 ? '+' : ''}$change% vs ${r.previousLabel}',
+                up: change >= 0,
+              ),
+              const SizedBox(width: 10),
+            ],
             Expanded(
               child: FittedBox(
                 fit: BoxFit.scaleDown,
@@ -188,7 +115,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
               Expanded(
                 child: _Figure(
                   label: 'Average order',
-                  value: peso(avgOrder),
+                  value: peso(r.averageOrder),
                 ),
               ),
             ],
@@ -203,61 +130,71 @@ class _ReportsScreenState extends State<ReportsScreen> {
             children: [
               Text(r.chartTitle, style: context.tTitle),
               const SizedBox(height: 4),
-              Text.rich(
-                TextSpan(
-                  style: const TextStyle(
-                    fontSize: 13,
-                    height: 1.4,
-                    color: AppColors.textSecondary,
+              if (!r.hasSales)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 24),
+                  child: Text(
+                    'No delivered orders ${r.chartTitle.replaceFirst('Sales ', '')} yet.',
+                    style: const TextStyle(fontSize: 13, color: _muted),
                   ),
-                  children: [
-                    TextSpan(text: 'Best ${r.unit} was '),
-                    TextSpan(
-                      text: r.fullLabels[r.peakIndex],
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
-                      ),
+                )
+              else ...[
+                Text.rich(
+                  TextSpan(
+                    style: const TextStyle(
+                      fontSize: 13,
+                      height: 1.4,
+                      color: AppColors.textSecondary,
                     ),
-                    const TextSpan(text: ' at '),
-                    TextSpan(
-                      text: peso(r.peak),
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
+                    children: [
+                      TextSpan(text: 'Best ${r.unit} was '),
+                      TextSpan(
+                        text: r.fullLabels[r.peakIndex],
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textPrimary,
+                        ),
                       ),
-                    ),
-                  ],
+                      const TextSpan(text: ' at '),
+                      TextSpan(
+                        text: peso(r.peak),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 20),
-              _SalesChart(
-                values: r.values,
-                labels: r.labels,
-                peakIndex: r.peakIndex,
-                average: r.average,
-              ),
-              const SizedBox(height: 20),
-              _Fact(
-                color: AppColors.primaryDark,
-                label: 'Highest sale',
-                detail: r.fullLabels[r.peakIndex],
-                value: peso(r.peak),
-              ),
-              const _HairLine(),
-              _Fact(
-                color: AppColors.primary.withValues(alpha: 0.35),
-                label: 'Lowest sale',
-                detail: r.fullLabels[r.lowIndex],
-                value: peso(r.low),
-              ),
-              const _HairLine(),
-              _Fact(
-                color: AppColors.textSecondary,
-                label: 'Average per ${r.unit}',
-                detail: 'Dashed line on chart',
-                value: peso(r.average),
-              ),
+                const SizedBox(height: 20),
+                _SalesChart(
+                  values: r.values,
+                  labels: r.labels,
+                  peakIndex: r.peakIndex,
+                  average: r.average,
+                ),
+                const SizedBox(height: 20),
+                _Fact(
+                  color: AppColors.primaryDark,
+                  label: 'Highest sale',
+                  detail: r.fullLabels[r.peakIndex],
+                  value: peso(r.peak),
+                ),
+                const _HairLine(),
+                _Fact(
+                  color: AppColors.primary.withValues(alpha: 0.35),
+                  label: 'Lowest sale',
+                  detail: r.fullLabels[r.lowIndex],
+                  value: peso(r.low),
+                ),
+                const _HairLine(),
+                _Fact(
+                  color: AppColors.textSecondary,
+                  label: 'Average per ${r.unit}',
+                  detail: 'Dashed line on chart',
+                  value: peso(r.average),
+                ),
+              ],
             ],
           ),
         ),
@@ -269,38 +206,44 @@ class _ReportsScreenState extends State<ReportsScreen> {
             children: [
               Text('Payment methods', style: context.tTitle),
               const SizedBox(height: 14),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: SizedBox(
-                  height: 12,
-                  child: Row(
-                    children: [
-                      Expanded(
-                        flex: r.cash,
-                        child: const ColoredBox(color: AppColors.primary),
-                      ),
-                      const SizedBox(width: 3),
-                      Expanded(
-                        flex: r.gcash,
-                        child: const ColoredBox(color: AppColors.primaryDark),
-                      ),
-                    ],
+              if (r.hasSales) ...[
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: SizedBox(
+                    height: 12,
+                    child: Row(
+                      children: [
+                        if (r.cash > 0)
+                          Expanded(
+                            flex: r.cash,
+                            child: const ColoredBox(color: AppColors.primary),
+                          ),
+                        if (r.cash > 0 && r.gcash > 0) const SizedBox(width: 3),
+                        if (r.gcash > 0)
+                          Expanded(
+                            flex: r.gcash,
+                            child: const ColoredBox(
+                              color: AppColors.primaryDark,
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 6),
+                const SizedBox(height: 6),
+              ],
               _Method(
                 color: AppColors.primary,
                 label: 'Cash',
                 amount: peso(r.cash),
-                percent: '$cashPct%',
+                percent: '${r.cashPercent}%',
               ),
               const _HairLine(),
               _Method(
                 color: AppColors.primaryDark,
                 label: 'GCash',
                 amount: peso(r.gcash),
-                percent: '${100 - cashPct}%',
+                percent: '${r.hasSales ? 100 - r.cashPercent : 0}%',
               ),
             ],
           ),
@@ -730,33 +673,37 @@ class _Figure extends StatelessWidget {
 }
 
 class _DeltaPill extends StatelessWidget {
-  const _DeltaPill({required this.text});
+  const _DeltaPill({required this.text, required this.up});
 
   final String text;
 
+  /// Sales went up (green) or down (red) against the previous period.
+  final bool up;
+
   @override
   Widget build(BuildContext context) {
+    final color = up ? _good : _bad;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
       decoration: BoxDecoration(
-        color: _good.withValues(alpha: 0.12),
+        color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
-            LucideIcons.trendingUp,
+          Icon(
+            up ? LucideIcons.trendingUp : LucideIcons.trendingDown,
             size: 14,
-            color: _good,
+            color: color,
           ),
           const SizedBox(width: 4),
           Text(
             text,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: _good,
+              color: color,
             ),
           ),
         ],

@@ -182,7 +182,7 @@ class OrderItem {
   /// refill items use the order's container option, sell items are sold.
   final ContainerMode containerMode;
 
-  int get productIndex => kProducts.indexWhere((item) => item.id == product.id);
+  int get productIndex => ProductCatalog.indexOf(product);
   int get subtotal => unitPrice * quantity;
   String get label => '$quantity × ${product.name}';
   bool get sellsContainers => containerMode == ContainerMode.sell;
@@ -211,8 +211,8 @@ class OrderItem {
   factory OrderItem.fromMap(Map<String, dynamic> json) {
     final index = (json['productIndex'] as num?)?.toInt();
     final raw = json['product'];
-    final product = index != null && index >= 0 && index < kProducts.length
-        ? kProducts[index]
+    final product = index != null && index >= 0
+        ? ProductCatalog.at(index)
         : Product.fromJson(raw is Map<String, dynamic> ? raw : const {});
     return OrderItem(
       product: product,
@@ -227,7 +227,7 @@ class OrderItem {
   /// The station default: the plain refill is a refill product, the others
   /// include a container.
   static ContainerMode defaultContainerModeFor(Product product) {
-    final index = kProducts.indexWhere((item) => item.id == product.id);
+    final index = ProductCatalog.indexOf(product);
     return index <= 0 ? ContainerMode.refill : ContainerMode.sell;
   }
 }
@@ -510,10 +510,8 @@ class Order {
   factory Order.fromMap(Map<String, dynamic> json) {
     final oldProduct = json['product'] as Map<String, dynamic>?;
     final productIndex = (json['productIndex'] as num?)?.toInt();
-    final product = productIndex != null &&
-            productIndex >= 0 &&
-            productIndex < kProducts.length
-        ? kProducts[productIndex]
+    final product = productIndex != null && productIndex >= 0
+        ? ProductCatalog.at(productIndex)
         : Product.fromJson(oldProduct ?? const {});
     final quantity = (json['quantity'] as num?)?.toInt() ?? 1;
     final rawItems = json['items'];

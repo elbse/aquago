@@ -357,7 +357,7 @@ class AppStore extends ChangeNotifier {
       final stationProduct = index >= 0 && index < settings.products.length
           ? settings.products[index]
           : null;
-      if (stationProduct != null && !stationProduct.available) {
+      if (stationProduct != null && !stationProduct.isOffered) {
         throw LifecycleException('${item.product.name} is unavailable.');
       }
       lines.add(

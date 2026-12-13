@@ -156,10 +156,12 @@ class TrackingScreen extends StatelessWidget {
                             if (order.isActive &&
                                 (order.containerOption ==
                                         ContainerOption.borrow ||
-                                    AppStore.instance.myHeldContainers >
-                                        0)) ...[
+                                    appStore.myHeldContainers > 0)) ...[
                               const SizedBox(height: 4),
-                              _ContainerHint(order: order),
+                              _ContainerHint(
+                                order: order,
+                                held: appStore.myHeldContainers,
+                              ),
                             ],
                           ],
                         ),
@@ -412,12 +414,14 @@ class _LiveLocationCardState extends State<_LiveLocationCard> {
 }
 
 class _ContainerHint extends StatelessWidget {
-  const _ContainerHint({required this.order});
+  const _ContainerHint({required this.order, required this.held});
   final Order order;
+
+  /// Station containers the customer holds now.
+  final int held;
 
   @override
   Widget build(BuildContext context) {
-    final held = AppStore.instance.myHeldContainers;
     final delivered = order.refillQuantity;
     final empties = order.isPickup
         ? order.pickupQuantity

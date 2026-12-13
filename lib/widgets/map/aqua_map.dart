@@ -57,6 +57,10 @@ class AquaMap extends StatefulWidget {
   final bool interactive;
   final double? height;
 
+  /// Widget tests turn this off: map tiles are downloaded from the
+  /// network, which never finishes inside a test.
+  static bool showTiles = true;
+
   @override
   State<AquaMap> createState() => _AquaMapState();
 }
@@ -107,7 +111,8 @@ class _AquaMapState extends State<AquaMap> {
         onTap: widget.onTap,
       ),
       children: [
-        TileLayer(
+        if (AquaMap.showTiles)
+          TileLayer(
           urlTemplate: MapConfig.tileUrlTemplate,
           userAgentPackageName: MapConfig.userAgentPackageName,
           minZoom: MapConfig.minZoom,

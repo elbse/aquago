@@ -225,16 +225,6 @@ class OrderDetailScreen extends StatelessWidget {
                 _GcashReviewCard(order: order),
               if (!ownerMode) CustomerCancelOrderButton(order: order),
               if (ownerMode && order.isActive) OrderActions(order: order),
-              if (ownerMode && order.status == OrderStatus.delivered)
-                CustomButton(
-                  label: 'Report an issue',
-                  isOutlined: true,
-                  icon: LucideIcons.flag,
-                  onPressed: () => showToast(
-                    context,
-                    'Issue reporting arrives with the backend.',
-                  ),
-                ),
             ],
           );
         },

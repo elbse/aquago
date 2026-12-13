@@ -19,8 +19,12 @@ import 'package:aquago/services/order_repository.dart';
 import 'package:aquago/widgets/aquago_mark.dart';
 import 'package:aquago/widgets/address_editor_dialog.dart';
 import 'package:aquago/widgets/order_timeline.dart';
+import 'package:aquago/widgets/map/aqua_map.dart';
 
 void main() {
+  // Map tiles come from the network, which never loads inside a test.
+  setUpAll(() => AquaMap.showTiles = false);
+
   testWidgets('showToast displays a dismissible modal notification', (
     tester,
   ) async {
@@ -137,7 +141,6 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: TrackingScreen(store: store)));
     await tester.pump();
 
-    expect(find.text('Delivery progress'), findsOneWidget);
     expect(find.byType(OrderTimeline), findsOneWidget);
     expect(tester.takeException(), isNull);
 

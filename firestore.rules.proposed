@@ -33,6 +33,9 @@
 //     existing settings rule. Orders gain `paymentStatus` (absent = unpaid,
 //     then submitted / verified / rejected) and `gcashReference`. Customers
 //     send the reference; only the owner can mark it verified or rejected.
+//   Products: the owner can add products (settings/station `products` grows
+//     to at most 8 slots) and archive them (`archived: true`); an order
+//     still has up to 3 lines and cannot include an archived product.
 // Deploy order: ship the app, deploy these rules, then record the opening
 // balance. No step needs a Cloud Function or a console edit.
 
@@ -252,6 +255,11 @@ service cloud.firestore {
       allow read: if signedIn();
       allow write: if isOwner()
           && (
+            !('products' in request.resource.data)
+            || (request.resource.data.products is list
+                && request.resource.data.products.size() <= 8)
+          )
+          && (
             !('containerOverdueDays' in request.resource.data)
             || (request.resource.data.containerOverdueDays is int
                 && request.resource.data.containerOverdueDays >= 1
@@ -266,31 +274,47 @@ service cloud.firestore {
     }
 
     // ── Order items ───────────────────────────────────────────────────────
-    // An order has one to three lines, one per product (index 0-2).
+    // An order has one to three lines, one per product. A line's index is the
+    // product's slot in settings/station `products`: 0-2 are the built-in
+    // products, the owner can add more (up to 8 slots), and archived
+    // products cannot be ordered.
 
-    // The station's container setting for a product; settings written before
-    // container tracking default to refill for the plain refill (index 0)
-    // and sell for the others, as the app does.
-    function stationModeFor(index) {
-      let settings = get(/databases/$(database)/documents/settings/station).data;
-      let products = settings.get('products', []);
-      let fallback = index == 0 ? 'refill' : 'sell';
-      return products.size() > index
-          ? products[index].get('containerMode', fallback)
-          : fallback;
+    // Read once per order and passed to each line: rules allow at most
+    // 1000 evaluated expressions per request.
+    function stationProducts() {
+      return get(/databases/$(database)/documents/settings/station).data
+          .get('products', []);
     }
 
-    function validItem(item) {
+    // A line for a product slot: the slot exists (0-2 always do, for
+    // settings written before products were stored), is not archived, and
+    // the line uses the product's container setting. Settings without a
+    // mode default to refill for slot 0 and sell for the others, as the app
+    // does.
+    function validItem(item, products) {
       return item is map
           && item.keys().hasOnly(['productIndex', 'quantity', 'unitPrice', 'containerMode'])
           && item.productIndex is int
           && item.productIndex >= 0
-          && item.productIndex <= 2
+          && item.productIndex < 8
           && item.quantity is int
           && item.quantity >= 1
           && item.unitPrice is number
           && item.unitPrice >= 0
-          && item.containerMode == stationModeFor(item.productIndex);
+          && (item.productIndex < products.size()
+              ? storedProductLine(item, products[item.productIndex])
+              : item.productIndex <= 2
+                  && item.containerMode == defaultMode(item.productIndex));
+    }
+
+    function defaultMode(index) {
+      return index == 0 ? 'refill' : 'sell';
+    }
+
+    function storedProductLine(item, product) {
+      return product.get('archived', false) == false
+          && item.containerMode
+              == product.get('containerMode', defaultMode(item.productIndex));
     }
 
     // Line i's quantity when its container mode is [mode], else 0.
@@ -305,8 +329,11 @@ service cloud.firestore {
       return items.size() > i ? items[i].productIndex : -1 - i;
     }
 
+    // Rules stop after 1000 evaluated expressions per request, which is why
+    // an order is limited to three lines.
     function validItems(order) {
       let items = order.items;
+      let products = stationProducts();
       let refill = lineQuantity(items, 0, 'refill')
           + lineQuantity(items, 1, 'refill')
           + lineQuantity(items, 2, 'refill');
@@ -316,9 +343,9 @@ service cloud.firestore {
       return items is list
           && items.size() >= 1
           && items.size() <= 3
-          && validItem(items[0])
-          && (items.size() < 2 || validItem(items[1]))
-          && (items.size() < 3 || validItem(items[2]))
+          && validItem(items[0], products)
+          && (items.size() < 2 || validItem(items[1], products))
+          && (items.size() < 3 || validItem(items[2], products))
           && lineProduct(items, 0) != lineProduct(items, 1)
           && lineProduct(items, 0) != lineProduct(items, 2)
           && lineProduct(items, 1) != lineProduct(items, 2)

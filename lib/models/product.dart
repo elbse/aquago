@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 
@@ -23,6 +25,13 @@ class Product {
   final String description;
   final int price;
   final IconData icon;
+
+  /// Picture shown on product cards (a bundled asset path).
+  final String imageAsset;
+
+  /// A photo the owner uploaded for a product they added. Kept in the
+  /// station settings, so it is never written with an order.
+  final Uint8List? photo;
   final bool active;
 
   const Product({
@@ -31,6 +40,8 @@ class Product {
     required this.description,
     required this.price,
     required this.icon,
+    this.imageAsset = '',
+    this.photo,
     this.active = true,
   });
 
@@ -40,6 +51,7 @@ class Product {
     'description': description,
     'price': price,
     'icon': iconKey(icon),
+    if (imageAsset.isNotEmpty) 'imageAsset': imageAsset,
     'active': active,
   };
 
@@ -51,6 +63,7 @@ class Product {
     icon:
         kIconLookup[(json['icon'] as String?) ?? ''] ??
         LucideIcons.droplet,
+    imageAsset: (json['imageAsset'] as String?) ?? '',
     active: (json['active'] as bool?) ?? true,
   );
 
@@ -60,6 +73,8 @@ class Product {
     String? description,
     int? price,
     IconData? icon,
+    String? imageAsset,
+    Uint8List? photo,
     bool? active,
   }) => Product(
     id: id ?? this.id,
@@ -67,6 +82,8 @@ class Product {
     description: description ?? this.description,
     price: price ?? this.price,
     icon: icon ?? this.icon,
+    imageAsset: imageAsset ?? this.imageAsset,
+    photo: photo ?? this.photo,
     active: active ?? this.active,
   );
 }
@@ -79,6 +96,7 @@ const List<Product> kProducts = [
     description: '5-gallon, your container',
     price: 25,
     icon: LucideIcons.droplet,
+    imageAsset: 'assets/images/products/water_refill.png',
   ),
   Product(
     id: 'new_container',
@@ -86,6 +104,7 @@ const List<Product> kProducts = [
     description: 'Container with water',
     price: 180,
     icon: LucideIcons.package,
+    imageAsset: 'assets/images/products/new_container.png',
   ),
   Product(
     id: 'refill_bundle',
@@ -93,8 +112,48 @@ const List<Product> kProducts = [
     description: 'Best for new customers',
     price: 200,
     icon: LucideIcons.cupSoda,
+    imageAsset: 'assets/images/products/refill_bundle.png',
   ),
 ];
+
+/// Most products a station can have, archived ones included. Each product
+/// keeps its slot for good, so orders that refer to it stay readable.
+const int kMaxProducts = 8;
+
+/// Most different products in one order. Firestore rules check the same.
+const int kMaxOrderLines = 3;
+
+/// The station's products in slot order, archived ones included. It starts
+/// as [kProducts] and follows the station settings once they load, so
+/// orders can turn a stored product slot back into its product.
+class ProductCatalog {
+  ProductCatalog._();
+
+  static List<Product> _current = kProducts;
+
+  static List<Product> get current => _current;
+
+  static void update(List<Product> products) {
+    _current = products.isEmpty ? kProducts : List.unmodifiable(products);
+  }
+
+  /// The slot of [product], or -1 when the station has no such product.
+  static int indexOf(Product product) =>
+      _current.indexWhere((item) => item.id == product.id);
+
+  /// The product in [index]; a placeholder when settings have not loaded it.
+  static Product at(int index) {
+    if (index >= 0 && index < _current.length) return _current[index];
+    if (index >= 0 && index < kProducts.length) return kProducts[index];
+    return Product(
+      id: 'product_$index',
+      name: 'Product ${index + 1}',
+      description: '',
+      price: 0,
+      icon: LucideIcons.droplet,
+    );
+  }
+}
 
 const int kDeliveryFee = 10;
 const int kFreeDeliveryGallons = 5;

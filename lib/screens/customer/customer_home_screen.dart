@@ -6,10 +6,10 @@ import '../../core/theme/text_styles.dart';
 import '../../core/utils/format.dart';
 import '../../data/app_store.dart';
 import '../../models/order.dart';
-import '../../models/product.dart';
 import '../../services/station_settings_service.dart';
 import '../../services/user_settings_service.dart';
 import '../../widgets/app_card.dart';
+import '../../widgets/product_image.dart';
 import '../../widgets/quick_action.dart';
 import '../../widgets/role_shell.dart';
 import '../../widgets/section_header.dart';
@@ -281,47 +281,32 @@ class CustomerHomeScreen extends StatelessWidget {
                 ),
               // Quick order
               const SectionHeader('Quick order'),
-              for (var i = 0; i < kProducts.length; i++)
-                if (station.products[i].available)
+              for (final product in station.catalog)
+                if (product.active)
                   AppCard(
                     margin: const EdgeInsets.only(bottom: 10),
                     onTap: () => _push(
                       context,
-                      OrderScreen(
-                        initialProduct: kProducts[i].copyWith(
-                          price: station.products[i].price,
-                        ),
-                      ),
+                      OrderScreen(initialProduct: product),
                     ),
                     child: Row(
                       children: [
-                        Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            color: AppColors.primaryLight,
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: Icon(
-                            kProducts[i].icon,
-                            color: AppColors.primary,
-                          ),
-                        ),
+                        ProductImage(product: product, size: 52),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(kProducts[i].name, style: context.tTitle),
+                              Text(product.name, style: context.tTitle),
                               Text(
-                                kProducts[i].description,
+                                product.description,
                                 style: context.tBody.copyWith(fontSize: 12),
                               ),
                             ],
                           ),
                         ),
                         Text(
-                          peso(station.products[i].price),
+                          peso(product.price),
                           style: context.tTitle.copyWith(
                             color: AppColors.primary,
                           ),

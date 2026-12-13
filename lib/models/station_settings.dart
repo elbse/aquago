@@ -1,3 +1,9 @@
+import 'dart:convert';
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
 import 'container_ledger.dart';
 import 'product.dart';
 
@@ -29,28 +35,106 @@ class StationHours {
   );
 }
 
+/// Largest product photo kept in the station settings.
+const kMaxProductPhotoBytes = 80 * 1024;
+
+/// One product slot in the station settings. The first slots are the
+/// built-in [kProducts]; the owner can add more and archive any of them.
+/// Archived products stay in their slot so past orders still show them.
 class StationProduct {
   const StationProduct({
     required this.price,
     required this.available,
     this.containerMode = ContainerMode.refill,
+    this.id = '',
+    this.name = '',
+    this.description = '',
+    this.photo,
+    this.archived = false,
   });
 
   final int price;
   final bool available;
   final ContainerMode containerMode;
 
+  /// Set for products the owner added; empty for the built-in ones.
+  final String id;
+  final String name;
+  final String description;
+  final Uint8List? photo;
+  final bool archived;
+
+  /// Customers can order it.
+  bool get isOffered => available && !archived;
+
+  StationProduct copyWith({
+    int? price,
+    bool? available,
+    ContainerMode? containerMode,
+    bool? archived,
+  }) => StationProduct(
+    price: price ?? this.price,
+    available: available ?? this.available,
+    containerMode: containerMode ?? this.containerMode,
+    id: id,
+    name: name,
+    description: description,
+    photo: photo,
+    archived: archived ?? this.archived,
+  );
+
   Map<String, dynamic> toJson() => {
         'price': price,
         'available': available,
         'containerMode': containerMode.toJson(),
+        if (id.isNotEmpty) 'id': id,
+        if (name.isNotEmpty) 'name': name,
+        if (description.isNotEmpty) 'description': description,
+        if (photo != null) 'photo': base64Encode(photo!),
+        if (archived) 'archived': true,
       };
 
-  factory StationProduct.fromJson(Map<String, dynamic>? json) => StationProduct(
-        price: (json?['price'] as num?)?.toInt() ?? 0,
-        available: (json?['available'] as bool?) ?? true,
-        containerMode: ContainerMode.fromJson(json?['containerMode'] as String?),
-      );
+  factory StationProduct.fromJson(Map<String, dynamic>? json) {
+    final rawPhoto = json?['photo'];
+    Uint8List? photo;
+    if (rawPhoto is String && rawPhoto.isNotEmpty) {
+      try {
+        photo = base64Decode(rawPhoto);
+      } on FormatException {
+        photo = null;
+      }
+    }
+    return StationProduct(
+      price: (json?['price'] as num?)?.toInt() ?? 0,
+      available: (json?['available'] as bool?) ?? true,
+      containerMode: ContainerMode.fromJson(json?['containerMode'] as String?),
+      id: (json?['id'] as String?) ?? '',
+      name: (json?['name'] as String?) ?? '',
+      description: (json?['description'] as String?) ?? '',
+      photo: photo,
+      archived: (json?['archived'] as bool?) ?? false,
+    );
+  }
+
+  /// The product customers see in slot [index].
+  Product toProduct(int index) {
+    final base = index < kProducts.length
+        ? kProducts[index]
+        : Product(
+            id: id.isEmpty ? 'product_$index' : id,
+            name: 'Product ${index + 1}',
+            description: '',
+            price: price,
+            icon: LucideIcons.droplet,
+          );
+    return base.copyWith(
+      name: name.isEmpty ? null : name,
+      description: description.isEmpty ? null : description,
+      price: price,
+      photo: photo,
+      active: isOffered,
+    );
+  }
 }
 
 class StationSettings {
@@ -83,6 +167,11 @@ class StationSettings {
   final int pickupFee;
   final double? latitude;
   final double? longitude;
+
+  /// Every product in slot order, archived ones included.
+  List<Product> get catalog => [
+    for (var i = 0; i < products.length; i++) products[i].toProduct(i),
+  ];
 
   StationSettings copyWith({
     String? name,
@@ -164,7 +253,11 @@ class StationSettings {
     }
     final rawProducts = json['products'] as List<dynamic>? ?? [];
     final products = <StationProduct>[];
-    for (var i = 0; i < kProducts.length; i++) {
+    final slots = math.min(
+      math.max(kProducts.length, rawProducts.length),
+      kMaxProducts,
+    );
+    for (var i = 0; i < slots; i++) {
       final raw = i < rawProducts.length ? rawProducts[i] : null;
       final parsed = StationProduct.fromJson(
         raw is Map ? Map<String, dynamic>.from(raw) : null,
@@ -174,11 +267,15 @@ class StationSettings {
       final mode = (raw is Map && raw['containerMode'] != null)
           ? parsed.containerMode
           : (i == 0 ? ContainerMode.refill : ContainerMode.sell);
-      products.add(StationProduct(
-        price: parsed.price,
-        available: parsed.available,
-        containerMode: mode,
-      ));
+      products.add(
+        raw == null && i < kProducts.length
+            ? StationProduct(
+                price: kProducts[i].price,
+                available: true,
+                containerMode: mode,
+              )
+            : parsed.copyWith(containerMode: mode),
+      );
     }
     return StationSettings(
       name: (json['name'] as String?)?.trim().isNotEmpty == true
